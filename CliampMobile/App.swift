@@ -37,8 +37,8 @@ struct MobileRootView: View {
                 .tabItem { Label("radio", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(1)
             MobileTrackListView(title: "jellyfin", prompt: "je muziekserver",
-                                tracks: jellyTracks, player: player,
-                                laden: jellyLaden, foutmelding: jellyError)
+                                tracks: jellyTracks, laden: jellyLaden,
+                                foutmelding: jellyError, player: player)
                 .tabItem { Label("jellyfin", systemImage: "play.rectangle.on.rectangle") }
                 .tag(2)
             MobileTrackListView(title: "lokaal", prompt: "bestanden in de app-map",
