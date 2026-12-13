@@ -51,12 +51,13 @@ enum Providers {
     struct EmbeddedMeta { var titel: String?; var artiest: String?; var album: String?; var artwork: Data? }
 
     /// ID3/embedded metadata van een lokaal bestand (titel, artiest, album, cover).
+    /// Synchroon via het oudere loadValues-pad, zodat de lijst niet hoeft te wachten.
     static func embeddedMetadata(of url: URL) -> EmbeddedMeta {
         let asset = AVURLAsset(url: url)
-        let keys = [AVMetadataKeyID3MetadataKeyTitle, AVMetadataKeyID3MetadataKeyArtist,
-                    AVMetadataKeyID3MetadataKeyAlbumName]
-        _ = asset.loadValues(forKeys: ["metadata"])
+        var status: NSError?
+        let ok = asset.loadValues(forKeys: ["metadata"], status: &status)
         var meta = EmbeddedMeta(titel: nil, artiest: nil, album: nil, artwork: nil)
+        guard ok == .loaded else { return meta }
         for item in asset.metadata {
             guard let value = item.value as? String else { continue }
             switch item.commonKey {
