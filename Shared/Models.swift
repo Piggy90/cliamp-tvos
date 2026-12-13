@@ -16,6 +16,8 @@ struct Track: Identifiable, Hashable {
     var source: Source
     /// Alleen voor lokale bestanden: de cover die in het bestand zelf zit.
     var embeddedArtwork: Data? = nil
+    /// Info uit de stream zelf (ICY): bitrate, codec en nu-speelt-titel.
+    var streamInfo: StreamInfo? = nil
 
     enum Source: String {
         case radio = "Radio"
@@ -30,6 +32,13 @@ struct Track: Identifiable, Hashable {
             }
         }
     }
+}
+
+/// Streamgegevens die de radiozender zelf meestuurt (ICY).
+struct StreamInfo: Hashable {
+    var bitrateKbps: Int?
+    var codec: String?
+    var nuSpeelt: String?
 }
 
 struct RadioStation: Identifiable, Hashable {

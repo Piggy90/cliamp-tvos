@@ -17,6 +17,13 @@ final class PlayerEngine: ObservableObject {
     @Published var audioLevel: Float = 0
     @Published var shuffleOn: Bool = false
     @Published var repeatMode: RepeatMode = .off
+    /// Live ICY-melding van de huidige stream
+    /// (`StreamTitle='Artiest - Titel'`). Leeg bij streams zonder ICY.
+    @Published var nuSpeelt: String?
+    /// Bitrate/codec van de huidige stream, uit ICY-headers of de
+    /// Radio Browser-lijst. Voor de `128 kbps · mp3 · live`-regel.
+    @Published var streamInfo: StreamInfo?
+    private var icyTask: Task<Void, Never>?
 
     enum RepeatMode: String { case off, all, one }
 
@@ -102,6 +109,9 @@ final class PlayerEngine: ObservableObject {
 
     func loadCurrent(autoplay: Bool, keepProgress: Bool = true) {
         guard let track = currentTrack else { return }
+        nuSpeelt = nil
+        streamInfo = track.streamInfo
+        startICYProbe(for: track)
         let item = AVPlayerItem(url: track.streamURL)
         startLevelPuls()
         player.replaceCurrentItem(with: item)
@@ -111,6 +121,69 @@ final class PlayerEngine: ObservableObject {
         if autoplay { player.play(); isPlaying = true } else { isPlaying = false }
         observeItemEnd(item)
         updateNowPlayingInfo()
+    }
+
+    // ICY-probe: vraagt dezelfde stream eenmalig op met Icy-Metadata: 1 en
+    // leest icy-br/icy-metaint uit. Tijdens het spelen wordt de stream
+    // periodiek gescand op StreamTitle. Loopt als aparte taak; AVPlayer
+    // blijft de enige die echt afspeelt.
+    private func startICYProbe(for track: Track) {
+        icyTask?.cancel()
+        guard track.source == .radio, track.streamURL.scheme == "http" || track.streamURL.scheme == "https" else { return }
+        let url = track.streamURL
+        let trackId = track.id
+        icyTask = Task { [weak self] in
+            var req = URLRequest(url: url)
+            req.setValue("1", forHTTPHeaderField: "Icy-Metadata")
+            req.timeoutInterval = 20
+            guard let (_, resp) = try? await URLSession.shared.bytes(for: req),
+                  let http = resp as? HTTPURLResponse else { return }
+            await MainActor.run { [weak self] in
+                guard let self, self.currentTrack?.id == trackId else { return }
+                var info = self.streamInfo ?? StreamInfo()
+                if let br = http.value(forHTTPHeaderField: "icy-br"), let n = Int(br) {
+                    info.bitrateKbps = n
+                }
+                if info.codec == nil, let ct = http.value(forHTTPHeaderField: "Content-Type") {
+                    info.codec = ct.contains("mpeg") || ct.contains("mp3") ? "mp3"
+                        : ct.contains("aac") ? "aac"
+                        : ct.contains("ogg") ? "ogg" : nil
+                }
+                self.streamInfo = info
+            }
+            guard let metaint = http.value(forHTTPHeaderField: "icy-metaint"),
+                  let metaLen = Int(metaint), metaLen > 0 else { return }
+            var teller = 0
+            var buffer = Data()
+            for try await byte in resp {
+                if Task.isCancelled { break }
+                buffer.append(byte)
+                teller += 1
+                if teller == metaLen {
+                    teller = 0
+                    if buffer.count >= 1 {
+                        let blokken = Int(buffer[0]) * 16
+                        if blokken > 0 && buffer.count > blokken {
+                            let meta = Data(buffer[1...blokken])
+                            if let tekst = String(data: meta, encoding: .utf8),
+                               let bereik = tekst.range(of: "StreamTitle='"),
+                               let einde = tekst.range(of: "';", range: bereik.upperBound..<tekst.endIndex) {
+                                let titel = String(tekst[bereik.upperBound..<einde.lowerBound])
+                                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                                if !titel.isEmpty {
+                                    await MainActor.run { [weak self] in
+                                        guard let self, self.currentTrack?.id == trackId, self.nuSpeelt != titel else { return }
+                                        self.nuSpeelt = titel
+                                        self.updateNowPlayingInfo()
+                                    }
+                                }
+                            }
+                        }
+                        buffer.removeAll(keepingCapacity: true)
+                    }
+                }
+            }
+        }
     }
 
     private func observeItemEnd(_ item: AVPlayerItem) {
@@ -157,8 +230,9 @@ final class PlayerEngine: ObservableObject {
             center.playbackState = .stopped
             return
         }
+        let weergaveTitel = (track.source == .radio && nuSpeelt != nil) ? nuSpeelt! : track.title
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: track.title,
+            MPMediaItemPropertyTitle: weergaveTitel,
             MPMediaItemPropertyArtist: track.artist,
             MPMediaItemPropertyAlbumTitle: track.album ?? track.source.rawValue,
             MPMediaItemPropertyPlaybackDuration: duration > 0 ? duration : 0,

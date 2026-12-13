@@ -6,6 +6,39 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.6] - 2026-12-13
+
+### Fixed
+- Lists scrolled behind the tab bar and the floating mini-player. Lists
+  now reserve bottom inset space (extra when the mini-player is visible).
+- Radio Browser heading was a bold white navigation title; now the same
+  `$`-monospace heading as the other screens. Transport buttons use text
+  glyphs (`|<<`, `>>|`) instead of emoji.
+- The `[ geen art ]` placeholder truncated in list tiles and left a big
+  empty box on Now Playing. Missing art is now a themed initial tile;
+  on Now Playing the brick meter fills the art box when there is no art.
+  Failed artwork loads fall back to the same tile.
+- Radio Browser subtitles showed country before genre and got cut off.
+  Genre now comes first.
+- Now Playing showed no stream metadata. Radio streams now probe ICY
+  metadata: a `nu: Artiest - Titel` line, a `128 kbps · mp3 · live`
+  rule, and the same title in the mini-player and system Now Playing.
+- Visualizers looked like fixed staircases. Both spectrum bars and the
+  brick meter now use a per-bar random walk driven by the live level.
+- Small fixes: header prompt stays on one line, Jellyfin rows show
+  track duration, the category chips fade out at the right edge.
+
+## [v0.1.19] - 2026-12-13
+
+### Fixed
+- Transport buttons used emoji pictograms that broke the terminal look;
+  they are now text glyphs (`|<<`, `>>|`).
+- Radio streams now show ICY metadata on Now Playing (`nu: ...` and a
+  `128 kbps · mp3 · live` rule) and in the system Now Playing info.
+- The spectrum visualizer used a fixed wave; bars now follow a per-bar
+  random walk driven by the live level.
+
+
 ## [ios-v0.1.5] - 2026-12-13
 
 ### Fixed

@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.18").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.19").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -244,9 +244,9 @@ struct NowPlayingView: View {
 
     private var transportRow: some View {
         HStack(spacing: 36) {
-            transportButton(tag: 0, label: "⏮", hint: "vorige") { player.previous() }
+            transportButton(tag: 0, label: "|<<", hint: "vorige") { player.previous() }
             transportButton(tag: 1, label: player.isPlaying ? "❚❚" : "▶", hint: player.isPlaying ? "pauze" : "speel") { player.togglePlayPause() }
-            transportButton(tag: 2, label: "⏭", hint: "volgende") { player.next() }
+            transportButton(tag: 2, label: ">>|", hint: "volgende") { player.next() }
             transportButton(tag: 3, label: player.shuffleOn ? "⇄*" : "⇄", hint: "shuffle") { player.shuffleOn.toggle() }
             transportButton(tag: 4, label: repeatLabel, hint: "herhaal") { player.cycleRepeat() }
         }

@@ -7,6 +7,7 @@ struct MobileTrackListView: View {
     var tracks: [Track]
     var laden: Bool = false
     var foutmelding: String? = nil
+    var miniZichtbaar: Bool = false
     @ObservedObject var player: PlayerEngine
     @ObservedObject private var thema = ThemeStore.shared
     @State private var toonSpeler = false
@@ -18,6 +19,7 @@ struct MobileTrackListView: View {
                     Text("$ " + title).font(.system(size: 26, weight: .bold, design: .monospaced)).foregroundStyle(Term.green)
                     Spacer()
                     Text(prompt).font(Term.small).foregroundStyle(Term.dim)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .padding(.horizontal, 22)
                 if laden {
@@ -56,6 +58,8 @@ struct MobileTrackListView: View {
                                     Spacer()
                                     if player.currentTrack?.id == track.id {
                                         Text(player.isPlaying ? "▶" : "❚❚").foregroundStyle(Term.amber)
+                                    } else if let d = track.duration {
+                                        Text(termTime(d)).font(Term.tiny).foregroundStyle(Term.faint)
                                     }
                                 }
                                 .padding(.vertical, 6)
@@ -67,6 +71,11 @@ struct MobileTrackListView: View {
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
+                    // Onder-inset: zonder deze rij schuift de lijst door
+                    // achter de tabbalk (en de zwevende mini-speler).
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        Color.clear.frame(height: miniZichtbaar ? 76 : 12)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,6 +89,7 @@ struct MobileTrackListView: View {
 
 // ── Radio Browser mobiel: zoeken, chips, paginering ──────────────────────────
 struct MobileRadioBrowserView: View {
+    var miniZichtbaar: Bool = false
     @ObservedObject var player: PlayerEngine
     @ObservedObject private var thema = ThemeStore.shared
     @Binding var tracks: [Track]
@@ -100,6 +110,12 @@ struct MobileRadioBrowserView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("$ radio browser").font(.system(size: 26, weight: .bold, design: .monospaced)).foregroundStyle(Term.green)
+                    Spacer()
+                    Text("~68k").font(Term.tiny).foregroundStyle(Term.faint)
+                }
+                .padding(.horizontal, 22)
                 TextField("zoek station, bijv. radio 538", text: $zoektekst)
                     .font(.system(size: 17, design: .monospaced))
                     .foregroundStyle(.white)
@@ -126,6 +142,13 @@ struct MobileRadioBrowserView: View {
                         }
                     }
                     .padding(.horizontal, 22)
+                }
+                // Fade aan de rechterrand: maakt zichtbaar dat de chips-rij
+                // horizontaal scrollt.
+                .overlay(alignment: .trailing) {
+                    LinearGradient(colors: [Color.clear, Term.bg], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 44)
+                        .allowsHitTesting(false)
                 }
 
                 if laden {
@@ -173,9 +196,12 @@ struct MobileRadioBrowserView: View {
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        Color.clear.frame(height: miniZichtbaar ? 76 : 12)
+                    }
                 }
             }
-            .navigationTitle("radio browser")
+            // Geen navigationTitle: de $ kop hierboven is de titel.
             .background(Term.bg)
             .sheet(isPresented: $toonSpeler) {
                 MobileNowPlayingView(player: player) { toonSpeler = false }
@@ -237,6 +263,20 @@ struct MobileNowPlayingView: View {
     @ObservedObject private var thema = ThemeStore.shared
     var sluit: () -> Void
 
+    /// Terminal-regel onder de titel: `128 kbps · mp3 · live` bij radio,
+    /// anders de bronnaam. Bitrate/codec komen uit de ICY-probe of de
+    /// Radio Browser-lijst in PlayerEngine.
+    private var metaRegel: String {
+        guard let t = player.currentTrack else { return "" }
+        guard t.source == .radio else { return t.source.rawValue.lowercased() }
+        var delen: [String] = []
+        let info = player.streamInfo ?? t.streamInfo
+        if let br = info?.bitrateKbps, br > 0 { delen.append("\(br) kbps") }
+        if let codec = info?.codec, !codec.isEmpty { delen.append(codec) }
+        delen.append("live")
+        return delen.joined(separator: " · ")
+    }
+
     var body: some View {
         VStack(spacing: 24) {
             HStack {
@@ -247,16 +287,29 @@ struct MobileNowPlayingView: View {
                 }
             }
             if let t = player.currentTrack {
-                ArtPlaceholder(track: t)
-                    .frame(width: 260, height: 260)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Term.faint, lineWidth: 1))
+                ZStack {
+                    ArtPlaceholder(track: t)
+                    // Geen echte art? Dan staat de brick meter in het vlak,
+                    // zodat het geen leegte is.
+                    if t.embeddedArtwork == nil && t.artworkURL == nil {
+                        BrickMeterView(level: player.isPlaying ? player.audioLevel : 0, columns: 18)
+                            .padding(18)
+                    }
+                }
+                .frame(width: 260, height: 260)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Term.faint, lineWidth: 1))
                 VStack(spacing: 6) {
-                    Text(t.title).font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
+                    Text(t.title).font(.system(size: 26, weight: .bold, design: .monospaced)).foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                     Text(t.artist).font(Term.font).foregroundStyle(Term.dim)
                         .multilineTextAlignment(.center)
-                    Text("--- streaming ---").font(Term.tiny).foregroundStyle(Term.faint)
+                    if t.source == .radio, let nu = player.nuSpeelt, !nu.isEmpty {
+                        Text("nu: \(nu)").font(Term.small).foregroundStyle(Term.green)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                    }
+                    Text(metaRegel).font(Term.tiny).foregroundStyle(Term.faint)
                 }
                 BrickMeterView(level: player.isPlaying ? player.audioLevel : 0, columns: 24)
                     .frame(height: 90)
@@ -266,9 +319,9 @@ struct MobileNowPlayingView: View {
                     Text(player.duration > 0 ? termTime(player.duration) : "live").font(Term.small).foregroundStyle(Term.dim)
                 }
                 HStack(spacing: 16) {
-                    MechKey(titel: "⏮") { player.previous() }
+                    MechKey(titel: "|<<") { player.previous() }
                     MechKey(titel: player.isPlaying ? "pauze" : "speel", gevuld: true) { player.togglePlayPause() }
-                    MechKey(titel: "⏭") { player.next() }
+                    MechKey(titel: ">>|") { player.next() }
                 }
             } else {
                 Text("niets speelt").font(Term.font).foregroundStyle(Term.faint)

@@ -26,23 +26,26 @@ struct MobileRootView: View {
     @State private var jellyError: String?
     @State private var jellyLaden = false
     @State private var miniZichtbaar = true
+    // Is de zwevende mini-speler nu zichtbaar? De lijsten gebruiken dit
+    // om onderaan ruimte vrij te houden (zie lijst-inset).
+    private var miniToont: Bool { player.currentTrack != nil && tab != 5 && miniZichtbaar }
 
     var body: some View {
         TabView(selection: $tab) {
-            MobileRadioBrowserView(player: player, tracks: $browserTracks)
+            MobileRadioBrowserView(miniZichtbaar: miniToont, player: player, tracks: $browserTracks)
                 .tabItem { Label("radio browser", systemImage: "magnifyingglass") }
                 .tag(0)
             MobileTrackListView(title: "radio", prompt: "10 stations · live",
-                                tracks: radioTracks, player: player)
+                                tracks: radioTracks, miniZichtbaar: miniToont, player: player)
                 .tabItem { Label("radio", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(1)
             MobileTrackListView(title: "jellyfin", prompt: "je muziekserver",
                                 tracks: jellyTracks, laden: jellyLaden,
-                                foutmelding: jellyError, player: player)
+                                foutmelding: jellyError, miniZichtbaar: miniToont, player: player)
                 .tabItem { Label("jellyfin", systemImage: "play.rectangle.on.rectangle") }
                 .tag(2)
             MobileTrackListView(title: "lokaal", prompt: "bestanden in de app-map",
-                                tracks: localTracks, player: player)
+                                tracks: localTracks, miniZichtbaar: miniToont, player: player)
                 .tabItem { Label("lokaal", systemImage: "folder") }
                 .tag(3)
             MobileSettingsView(tab: $tab, onSaved: { await refreshJellyfin() })
@@ -52,7 +55,7 @@ struct MobileRootView: View {
         .tint(Term.green)
         .environmentObject(thema)
         .overlay(alignment: .bottom) {
-            if player.currentTrack != nil && tab != 5 && miniZichtbaar {
+            if miniToont {
                 miniPlayer()
                     // Net boven de tabbalk: de balk dekt de mini-speler niet
                     // af en Jellyfin/Instellingen blijven bereikbaar.
@@ -81,7 +84,8 @@ struct MobileRootView: View {
                     TrackThumb(track: t).frame(width: 44, height: 44)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(t.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                        Text(t.source == .radio && player.nuSpeelt != nil ? player.nuSpeelt! : t.title)
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
                         Text(t.artist).font(Term.tiny).foregroundStyle(Term.dim).lineLimit(1)
                     }
                     Spacer()
@@ -166,6 +170,8 @@ struct BrickMeterView: View {
     var level: Float
     var columns: Int = 24
     @State private var pieken: [Double] = []
+    // Random-walk per kolom, gedreven door het live audioniveau.
+    @State private var stappen: [Double] = []
 
     var body: some View {
         GeometryReader { geo in
@@ -175,7 +181,8 @@ struct BrickMeterView: View {
             HStack(alignment: .bottom, spacing: gap) {
                 ForEach(0..<columns, id: \.self) { i in
                     let profiel = 0.7 + 0.3 * cos(Double(i) / Double(max(columns - 1, 1)) * .pi)
-                    let lit = Int((Double(level) * profiel * Double(rijen)).rounded())
+                    let stap = stappen.count > i ? stappen[i] : 0.5
+                    let lit = Int((Double(level) * profiel * (0.45 + stap) * Double(rijen)).rounded())
                     let piekRij = pieken.count > i ? pieken[i] : 0
                     VStack(spacing: gap) {
                         ForEach(0..<rijen, id: \.self) { rij in
@@ -191,32 +198,77 @@ struct BrickMeterView: View {
                 }
             }
         }
-        .onAppear { if pieken.count != columns { pieken = Array(repeating: 0, count: columns) } }
+        .onAppear {
+            if pieken.count != columns { pieken = Array(repeating: 0, count: columns) }
+            if stappen.count != columns { stappen = (0..<columns).map { _ in Double.random(in: 0.2...0.8) } }
+        }
         .onChange(of: level) { _, nieuw in
             if pieken.count != columns { pieken = Array(repeating: 0, count: columns) }
+            if stappen.count != columns { stappen = (0..<columns).map { _ in Double.random(in: 0.2...0.8) } }
             for i in 0..<columns {
-                let doel = Double(nieuw) * 10 * (0.7 + 0.3 * cos(Double(i) / Double(max(columns - 1, 1)) * .pi))
+                stappen[i] = min(0.95, max(0.08, stappen[i] + Double.random(in: -0.22...0.22) + (0.5 - stappen[i]) * 0.08))
+                let doel = Double(nieuw) * 10 * (0.7 + 0.3 * cos(Double(i) / Double(max(columns - 1, 1)) * .pi)) * (0.45 + stappen[i])
                 pieken[i] = max(doel, pieken[i] * 0.94)
             }
         }
     }
 }
 
-/// Placeholder-art: gestreept veld met mono-opschrift, nooit verzonnen covers.
+/// Geen echte art? Dan een gethemede tegel met de initialen van de titel
+/// in monospace. Schaal mee met het vlak: in de lijst zijn dat 1-2 letters,
+/// op Now Playing de volledige initialen plus een bron-symbool eronder.
 struct ArtPlaceholder: View {
     var track: Track
+    @ObservedObject private var thema = ThemeStore.shared
+
+    private var initialen: String {
+        let woorden = track.title
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+        let gekozen = Array(woorden.prefix(2))
+        let letters = gekozen.map { String($0.prefix(1)).uppercased() }
+        return letters.isEmpty ? "♪" : letters.joined()
+    }
+
     var body: some View {
         Group {
             if let data = track.embeddedArtwork, let ui = UIImage(data: data) {
                 Image(uiImage: ui).resizable().scaledToFill()
             } else if let url = track.artworkURL {
-                ArtworkImage(url: url, token: track.artworkToken)
+                ArtworkImage(url: url, token: track.artworkToken, fallbackTitel: track.title)
             } else {
-                ZStack {
-                    Rectangle().fill(Term.panel)
-                    Text("[ geen art ]").font(Term.tiny).foregroundStyle(Term.faint)
+                tegel
+            }
+        }
+    }
+
+    private var tegel: some View {
+        GeometryReader { geo in
+            let groot = max(geo.size.width, geo.size.height)
+            ZStack {
+                Term.panel
+                // Haarlijn-rand in accentkleur, zodat de tegel als cover oogt.
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(Term.faint, lineWidth: 1)
+                    .padding(1)
+                if groot >= 120 {
+                    VStack(spacing: 6) {
+                        Text(initialen)
+                            .font(.system(size: groot * 0.34, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Term.green)
+                        Image(systemName: track.source.symbool)
+                            .font(.system(size: groot * 0.07))
+                            .foregroundStyle(Term.dim)
+                    }
+                } else {
+                    Text(initialen)
+                        .font(.system(size: groot * 0.42, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Term.green)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                 }
             }
         }
+        .background(Term.panel)
     }
 }

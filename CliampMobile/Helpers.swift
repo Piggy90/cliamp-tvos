@@ -6,6 +6,8 @@ struct ArtworkImage: View {
     @ObservedObject private var thema = ThemeStore.shared
     var url: URL
     var token: String?
+    /// Titel voor de initiaal-tegel als de afbeelding niet laadt.
+    var fallbackTitel: String = "?"
     @State private var image: UIImage?
 
     var body: some View {
@@ -13,7 +15,7 @@ struct ArtworkImage: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Text("♫").font(.system(size: 44)).foregroundStyle(Term.green)
+                InitialTile(titel: fallbackTitel)
             }
         }
         .task { await laad() }
@@ -40,15 +42,44 @@ struct TrackThumb: View {
             if let data = track.embeddedArtwork, let ui = UIImage(data: data) {
                 Image(uiImage: ui).resizable().scaledToFill()
             } else if let url = track.artworkURL {
-                ArtworkImage(url: url, token: track.artworkToken)
+                ArtworkImage(url: url, token: track.artworkToken, fallbackTitel: track.title)
             } else {
-                ZStack {
-                    Term.panel
-                    Image(systemName: track.source.symbool)
-                        .font(.system(size: 28)).foregroundStyle(Term.dim)
-                }
+                InitialTile(titel: track.title)
             }
         }
+    }
+}
+
+/// Gethemede initiaal-tegel voor als er geen art is of laden mislukt.
+/// Zelfde stijl als ArtPlaceholder, zodat lijst en mini-speler één lijn hebben.
+struct InitialTile: View {
+    var titel: String
+    @ObservedObject private var thema = ThemeStore.shared
+
+    private var initialen: String {
+        let woorden = titel
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+        let letters = Array(woorden.prefix(2)).map { String($0.prefix(1)).uppercased() }
+        return letters.isEmpty ? "♪" : letters.joined()
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let groot = max(geo.size.width, geo.size.height)
+            ZStack {
+                Term.panel
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(Term.faint, lineWidth: 1)
+                    .padding(1)
+                Text(initialen)
+                    .font(.system(size: groot * 0.42, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Term.green)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+        }
+        .background(Term.panel)
     }
 }
 
@@ -57,7 +88,10 @@ struct TrackThumb: View {
 struct SpectrumView: View {
     var level: Float
     var bars: Int
-    @State private var fase: Double = 0
+    // Random-walk per balk: elke balk beweegt onafhankelijk, zodat het
+    // beeld levendig oogt in plaats van een vaste trap. De walk wordt
+    // gedreven door het live audioniveau uit PlayerEngine.
+    @State private var stappen: [Double] = []
     @State private var pieken: [Double] = []
 
     var body: some View {
@@ -67,8 +101,8 @@ struct SpectrumView: View {
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(0..<bars, id: \.self) { i in
                         let profiel = 0.65 + 0.35 * cos(Double(i) / Double(max(bars - 1, 1)) * .pi)
-                        let golf = 0.55 + 0.45 * sin(fase + Double(i) * 0.85)
-                        let h = max(8.0, min(geo.size.height, Double(level) * geo.size.height * profiel * golf * 2.2))
+                        let stap = stappen.count > i ? stappen[i] : 0.5
+                        let h = max(8.0, min(geo.size.height, Double(level) * geo.size.height * profiel * (0.35 + stap) * 1.6))
                         let piek = pieken.count > i ? pieken[i] : h
                         VStack(spacing: 3) {
                             RoundedRectangle(cornerRadius: 2)
@@ -87,14 +121,17 @@ struct SpectrumView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .onAppear { if pieken.count != bars { pieken = Array(repeating: 0, count: bars) } }
+        .onAppear {
+            if stappen.count != bars { stappen = (0..<bars).map { _ in Double.random(in: 0.2...0.8) } }
+            if pieken.count != bars { pieken = Array(repeating: 0, count: bars) }
+        }
         .onChange(of: level) { _, nieuw in
-            fase += 0.8
-            withAnimation(.easeOut(duration: 0.14)) { fase += 0.2 }
-            // piekmarkeringen langzaam laten zakken, snel stijgen
+            if stappen.count != bars { stappen = (0..<bars).map { _ in Double.random(in: 0.2...0.8) } }
             if pieken.count != bars { pieken = Array(repeating: 0, count: bars) }
             for i in 0..<bars {
-                let doel = Double(nieuw) * 120 * (0.6 + 0.4 * sin(fase + Double(i) * 0.85))
+                // Random walk met terugval naar het midden.
+                stappen[i] = min(0.95, max(0.08, stappen[i] + Double.random(in: -0.22...0.22) + (0.5 - stappen[i]) * 0.08))
+                let doel = Double(nieuw) * 120 * (0.35 + stappen[i])
                 pieken[i] = max(doel, pieken[i] * 0.94)
             }
         }

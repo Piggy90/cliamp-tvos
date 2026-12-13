@@ -40,6 +40,8 @@ enum Providers {
         let country: String?
         let clickcount: Int?
         let lastcheckok: Int?
+        let bitrate: Int?
+        let codec: String?
     }
 
     enum RBMode { case search(String), tag(String), country(String), topClick, topVote }
@@ -75,7 +77,7 @@ enum Providers {
                 }
                 guard let url = URL(string: mirror + path) else { throw ProviderError.badServer }
                 var req = URLRequest(url: url)
-                req.setValue("CliampTV/0.1.15 (radio-browser-client)", forHTTPHeaderField: "User-Agent")
+                req.setValue("CliampTV/0.1.19 (radio-browser-client)", forHTTPHeaderField: "User-Agent")
                 let (data, response) = try await URLSession.shared.data(for: req)
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                     throw ProviderError.http((response as? HTTPURLResponse)?.statusCode ?? -1)
@@ -84,13 +86,18 @@ enum Providers {
                 return stations.compactMap { s in
                     guard let u = URL(string: s.url_resolved), s.lastcheckok != 0 else { return nil }
                     let fav = (s.favicon ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    let artiest = [s.country, (s.tags ?? "").components(separatedBy: ",").first?.trimmingCharacters(in: .whitespaces)]
+                    // Genre eerst, land daarna: zo blijft het genre leesbaar
+                    // als de rij rechts afkapt.
+                    let artiest = [(s.tags ?? "").components(separatedBy: ",").first?.trimmingCharacters(in: .whitespaces), s.country]
                         .compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
                     return Track(id: "rb-" + s.stationuuid, title: s.name,
                                  artist: artiest.isEmpty ? "Radio Browser" : artiest,
                                  album: nil, duration: nil, streamURL: u,
                                  artworkURL: fav.isEmpty ? nil : URL(string: fav),
-                                 artworkToken: nil, source: .radio)
+                                 artworkToken: nil, source: .radio,
+                                 streamInfo: StreamInfo(bitrateKbps: s.bitrate,
+                                                        codec: s.codec?.lowercased(),
+                                                        nuSpeelt: nil))
                 }
             } catch {
                 lastError = error
