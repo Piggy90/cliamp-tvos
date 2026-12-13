@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.20").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.21").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -420,7 +420,13 @@ struct ArtworkImage: View {
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+                // Expliciet kader + clipped, net als op iOS: anders
+                // steken brede stationlogo's buiten de tegel uit.
+                GeometryReader { geo in
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                }
             } else {
                 Text("♫").font(.system(size: 44)).foregroundStyle(Term.green)
             }
@@ -446,7 +452,11 @@ struct TrackThumb: View {
     var body: some View {
         Group {
             if let data = track.embeddedArtwork, let ui = UIImage(data: data) {
-                Image(uiImage: ui).resizable().scaledToFill()
+                GeometryReader { geo in
+                    Image(uiImage: ui).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                }
             } else if let url = track.artworkURL {
                 ArtworkImage(url: url, token: track.artworkToken)
             } else {

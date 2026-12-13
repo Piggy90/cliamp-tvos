@@ -13,7 +13,14 @@ struct ArtworkImage: View {
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+                // Expliciet kader + clipped: scaledToFill alleen liet
+                // brede stationlogo's buiten de tegel (en schermrand)
+                // uitsteken in de lijst.
+                GeometryReader { geo in
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                }
             } else {
                 InitialTile(titel: fallbackTitel)
             }
@@ -40,7 +47,11 @@ struct TrackThumb: View {
     var body: some View {
         Group {
             if let data = track.embeddedArtwork, let ui = UIImage(data: data) {
-                Image(uiImage: ui).resizable().scaledToFill()
+                GeometryReader { geo in
+                    Image(uiImage: ui).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                }
             } else if let url = track.artworkURL {
                 ArtworkImage(url: url, token: track.artworkToken, fallbackTitel: track.title)
             } else {

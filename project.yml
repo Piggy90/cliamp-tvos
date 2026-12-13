@@ -33,7 +33,7 @@ targets:
       properties:
         CFBundleDisplayName: CliampTV
         CFBundleName: CliampTV
-        CFBundleShortVersionString: "0.1.20"
+        CFBundleShortVersionString: "0.1.21"
         CFBundleVersion: "1"
         UIBackgroundModes:
           - audio
@@ -44,7 +44,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hobbithole.cliampTV
         PRODUCT_NAME: CliampTV
-        MARKETING_VERSION: "0.1.20"
+        MARKETING_VERSION: "0.1.21"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: CliampTV/Info.plist
         GENERATE_INFOPLIST_FILE: NO
@@ -69,7 +69,7 @@ targets:
       properties:
         CFBundleDisplayName: Cliamp
         CFBundleName: Cliamp
-        CFBundleShortVersionString: "0.1.7"
+        CFBundleShortVersionString: "0.1.8"
         CFBundleVersion: "1"
         UILaunchStoryboardName: LaunchScreen
         UISupportedInterfaceOrientations:
@@ -91,7 +91,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hobbithole.cliampMobile
         PRODUCT_NAME: Cliamp
-        MARKETING_VERSION: "0.1.7"
+        MARKETING_VERSION: "0.1.8"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: CliampMobile/Info.plist
         GENERATE_INFOPLIST_FILE: NO

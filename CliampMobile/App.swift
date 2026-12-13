@@ -57,9 +57,12 @@ struct MobileRootView: View {
         .overlay(alignment: .bottom) {
             if miniToont {
                 miniPlayer()
-                    // Net boven de tabbalk: de balk dekt de mini-speler niet
-                    // af en Jellyfin/Instellingen blijven bereikbaar.
-                    .padding(.bottom, 98)
+                    // Direct boven de tabbalk, met alleen een kleine
+                    // marge. Was 98: dat liet een zichtbaar zwart gat
+                    // tussen mini-speler en tabbalk (screenshot-review
+                    // 2026-12-13). De lijst-inset (76) blijft staan;
+                    // die geeft alleen wat extra ademruimte onderaan.
+                    .padding(.bottom, 72)
             }
         }
         .onAppear { refreshLocal(); Task { _ = await refreshJellyfin() } }
@@ -233,7 +236,14 @@ struct ArtPlaceholder: View {
     var body: some View {
         Group {
             if let data = track.embeddedArtwork, let ui = UIImage(data: data) {
-                Image(uiImage: ui).resizable().scaledToFill()
+                // Expliciet kader + clipped: scaledToFill alleen liet
+                // brede stationlogo's buiten de tegel (en schermrand)
+                // uitsteken in de lijst.
+                GeometryReader { geo in
+                    Image(uiImage: ui).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                }
             } else if let url = track.artworkURL {
                 ArtworkImage(url: url, token: track.artworkToken, fallbackTitel: track.title)
             } else {

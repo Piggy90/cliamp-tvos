@@ -6,6 +6,23 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.8] - 2026-12-13
+
+### Fixed
+- The mini-player floated too far above the tab bar (visible black gap).
+  Bottom padding reduced from 98 to 72 so it sits directly above the
+  tab bar.
+- Wide station logos overflowed their tiles and the screen edge in
+  lists. Artwork views now use an explicit frame + clipped() in a
+  GeometryReader (mobile and tvOS).
+
+## [v0.1.21] - 2026-12-13
+
+### Fixed
+- Wide station logos overflowed their tiles. ArtworkImage and
+  TrackThumb now clip to an explicit frame (GeometryReader + clipped()).
+
+
 ## [ios-v0.1.7] - 2026-12-13
 
 ### Fixed
