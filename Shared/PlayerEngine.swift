@@ -136,8 +136,12 @@ final class PlayerEngine: ObservableObject {
             var req = URLRequest(url: url)
             req.setValue("1", forHTTPHeaderField: "Icy-Metadata")
             req.timeoutInterval = 20
-            guard let (_, resp) = try? await URLSession.shared.bytes(for: req),
-                  let http = resp as? HTTPURLResponse else { return }
+            let bytesTuple: (URLSession.AsyncBytes, URLResponse)
+            do {
+                bytesTuple = try await URLSession.shared.bytes(for: req)
+            } catch { return }
+            let (bytes, resp) = bytesTuple
+            guard let http = resp as? HTTPURLResponse else { return }
             await MainActor.run { [weak self] in
                 guard let self, self.currentTrack?.id == trackId else { return }
                 var info = self.streamInfo ?? StreamInfo()
@@ -155,7 +159,7 @@ final class PlayerEngine: ObservableObject {
                   let metaLen = Int(metaint), metaLen > 0 else { return }
             var teller = 0
             var buffer = Data()
-            for try await byte in resp {
+            for try await byte in bytes {
                 if Task.isCancelled { break }
                 buffer.append(byte)
                 teller += 1
