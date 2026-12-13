@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.9").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.10").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -454,6 +454,7 @@ struct SpectrumView: View {
     var level: Float
     var bars: Int
     @State private var fase: Double = 0
+    @State private var pieken: [Double] = []
 
     var body: some View {
         GeometryReader { geo in
@@ -461,22 +462,37 @@ struct SpectrumView: View {
                 Spacer()
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(0..<bars, id: \.self) { i in
-                        let golf = 0.55 + 0.45 * sin(fase + Double(i) * 0.9)
-                        let h = max(6.0, min(geo.size.height, Double(level) * geo.size.height * golf * 1.6))
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(Term.green)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: h)
+                        let profiel = 0.65 + 0.35 * cos(Double(i) / Double(max(bars - 1, 1)) * .pi)
+                        let golf = 0.55 + 0.45 * sin(fase + Double(i) * 0.85)
+                        let h = max(8.0, min(geo.size.height, Double(level) * geo.size.height * profiel * golf * 2.2))
+                        let piek = pieken.count > i ? pieken[i] : h
+                        VStack(spacing: 3) {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(Term.amber)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 5)
+                                .opacity(piek > 14 ? 1 : 0)
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(Term.green)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: max(3, h - 8))
+                        }
+                        .frame(maxHeight: .infinity, alignment: .bottom)
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .onAppear {
-            fase = 0
-        }
-        .onChange(of: level) { _, _ in
-            withAnimation(.easeOut(duration: 0.12)) { fase += 0.7 }
+        .onAppear { if pieken.count != bars { pieken = Array(repeating: 0, count: bars) } }
+        .onChange(of: level) { _, nieuw in
+            fase += 0.8
+            withAnimation(.easeOut(duration: 0.14)) { fase += 0.2 }
+            // piekmarkeringen langzaam laten zakken, snel stijgen
+            if pieken.count != bars { pieken = Array(repeating: 0, count: bars) }
+            for i in 0..<bars {
+                let doel = Double(nieuw) * 120 * (0.6 + 0.4 * sin(fase + Double(i) * 0.85))
+                pieken[i] = max(doel, pieken[i] * 0.94)
+            }
         }
     }
 }

@@ -70,7 +70,7 @@ final class ThemeStore: ObservableObject {
 
     init() {
         let opgeslagen = UserDefaults.standard.string(forKey: Self.sleutel)
-        huidig = opgeslagen.flatMap(AppTheme.init(rawValue:)) ?? .terminalGroen
+        huidig = opgeslagen.flatMap(AppTheme.init(rawValue:)) ?? .zachtGroen
     }
 }
 
