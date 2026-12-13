@@ -335,7 +335,7 @@ struct JellyfinSettingsView: View {
             return
         }
         s.save()
-        melding = "bewaard \u2014 Jellyfin wordt ververst"
+        melding = "bewaard — Jellyfin wordt ververst"
         onSaved()
     }
 
