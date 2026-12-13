@@ -12,6 +12,7 @@
 
 <p align="center">
   <img alt="tvOS 17+" src="https://img.shields.io/badge/tvOS-17%2B-000000?style=flat-square">
+  <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-000000?style=flat-square">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-5.0-F05138?style=flat-square">
   <img alt="Latest release" src="https://img.shields.io/github/v/release/Piggy90/cliamp-tvos?style=flat-square">
   <img alt="License: personal project" src="https://img.shields.io/badge/license-personal%20project-lightgrey?style=flat-square">
@@ -86,8 +87,11 @@ A tag `v*` publishes a release; the tag version must match
 
 ## Project layout
 
-- `CliampTV/` — SwiftUI app: `App.swift`, `Views.swift`, `PlayerEngine.swift`,
-  `Providers.swift`, `Models.swift`, `TerminalTheme.swift`.
+- `CliampTV/` — tvOS app (SwiftUI, Siri Remote): `App.swift`, `Views.swift`.
+- `CliampMobile/` — iOS app for iPhone/iPad (touch, Kleeamp-style design):
+  `App.swift`, `Screens.swift`, `Helpers.swift`.
+- `Shared/` — code shared by both apps: `PlayerEngine.swift`, `Providers.swift`,
+  `Models.swift`, `TerminalTheme.swift` and the station logos.
 - `CliampTV/stations/` — station logo PNGs bundled with the app.
 - `CliampTV/Assets.xcassets/` — layered app icon and Top Shelf images.
 - `scripts/` — logo generation scripts (`make-logo.py`, `make-assets.py`).
