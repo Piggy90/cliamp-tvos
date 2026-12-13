@@ -8,8 +8,11 @@ struct MobileTrackListView: View {
     var laden: Bool = false
     var foutmelding: String? = nil
     var miniZichtbaar: Bool = false
+    /// Toon bovenaan een favorieten-sectie (radio-tab).
+    var toonFavorieten: Bool = false
     @ObservedObject var player: PlayerEngine
     @ObservedObject private var thema = ThemeStore.shared
+    @ObservedObject private var favorieten = FavoritesStore.shared
     @State private var toonSpeler = false
 
     var body: some View {
@@ -43,30 +46,24 @@ struct MobileTrackListView: View {
                     Spacer()
                 } else {
                     List {
-                        ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
-                            Button {
-                                player.play(queue: tracks, at: i)
-                                toonSpeler = true
-                            } label: {
-                                HStack(spacing: 12) {
-                                    ArtPlaceholder(track: track).frame(width: 52, height: 52)
-                                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(track.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                                        Text(track.artist).font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
-                                    }
-                                    Spacer()
-                                    if player.currentTrack?.id == track.id {
-                                        Text(player.isPlaying ? "▶" : "❚❚").foregroundStyle(Term.amber)
-                                    } else if let d = track.duration {
-                                        Text(termTime(d)).font(Term.tiny).foregroundStyle(Term.faint)
+                        if toonFavorieten && !favorieten.tracks.isEmpty {
+                            Section {
+                                ForEach(Array(favorieten.tracks.enumerated()), id: \.element.id) { (i, track) in
+                                    rij(track: track) {
+                                        player.play(queue: favorieten.tracks, at: i)
+                                        toonSpeler = true
                                     }
                                 }
-                                .padding(.vertical, 6)
+                            } header: {
+                                Text("favorieten").font(Term.small).foregroundStyle(Term.dim)
                             }
-                            .buttonStyle(.plain)
-                            .listRowSeparatorTint(Term.faint)
                             .listRowBackground(Term.bg)
+                        }
+                        ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
+                            rij(track: track) {
+                                player.play(queue: tracks, at: i)
+                                toonSpeler = true
+                            }
                         }
                     }
                     .listStyle(.plain)
@@ -85,6 +82,43 @@ struct MobileTrackListView: View {
             }
         }
     }
+
+    /// Eén lijst-rij met ster-indicator en swipe om te (ont)favorieten.
+    @ViewBuilder
+    private func rij(track: Track, actie: @escaping () -> Void) -> some View {
+        Button(action: actie) {
+            HStack(spacing: 12) {
+                ArtPlaceholder(track: track).frame(width: 52, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(track.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(track.artist).font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
+                }
+                Spacer()
+                if favorieten.isFavorite(track) {
+                    Text("★").foregroundStyle(Term.amber)
+                }
+                if player.currentTrack?.id == track.id {
+                    Text(player.isPlaying ? "▶" : "❚❚").foregroundStyle(Term.amber)
+                } else if let d = track.duration {
+                    Text(termTime(d)).font(Term.tiny).foregroundStyle(Term.faint)
+                }
+            }
+            .padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+        .listRowSeparatorTint(Term.faint)
+        .listRowBackground(Term.bg)
+        .swipeActions(edge: .trailing) {
+            Button {
+                favorieten.toggle(track)
+            } label: {
+                Label(favorieten.isFavorite(track) ? "verwijder" : "favoriet",
+                      systemImage: favorieten.isFavorite(track) ? "star.slash" : "star.fill")
+            }
+            .tint(Term.amber)
+        }
+    }
 }
 
 // ── Radio Browser mobiel: zoeken, chips, paginering ──────────────────────────
@@ -92,6 +126,7 @@ struct MobileRadioBrowserView: View {
     var miniZichtbaar: Bool = false
     @ObservedObject var player: PlayerEngine
     @ObservedObject private var thema = ThemeStore.shared
+    @ObservedObject private var favorieten = FavoritesStore.shared
     @Binding var tracks: [Track]
     @State private var zoektekst = ""
     @State private var melding: String?
@@ -176,6 +211,9 @@ struct MobileRadioBrowserView: View {
                                         Text(track.artist).font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
                                     }
                                     Spacer()
+                                    if favorieten.isFavorite(track) {
+                                        Text("★").foregroundStyle(Term.amber)
+                                    }
                                     if player.currentTrack?.id == track.id {
                                         Text(player.isPlaying ? "▶" : "❚❚").foregroundStyle(Term.amber)
                                     } else {
@@ -187,6 +225,15 @@ struct MobileRadioBrowserView: View {
                             .buttonStyle(.plain)
                             .listRowSeparatorTint(Term.faint)
                             .listRowBackground(Term.bg)
+                            .swipeActions(edge: .trailing) {
+                                Button {
+                                    favorieten.toggle(track)
+                                } label: {
+                                    Label(favorieten.isFavorite(track) ? "verwijder" : "favoriet",
+                                          systemImage: favorieten.isFavorite(track) ? "star.slash" : "star.fill")
+                                }
+                                .tint(Term.amber)
+                            }
                         }
                         Button { meer() } label: {
                             Text("meer laden (+60)").font(Term.small).foregroundStyle(Term.green)
@@ -261,6 +308,7 @@ struct MobileRadioBrowserView: View {
 struct MobileNowPlayingView: View {
     @ObservedObject var player: PlayerEngine
     @ObservedObject private var thema = ThemeStore.shared
+    @ObservedObject private var favorieten = FavoritesStore.shared
     var sluit: () -> Void
 
     /// Terminal-regel onder de titel: `128 kbps · mp3 · live` bij radio,
@@ -275,6 +323,31 @@ struct MobileNowPlayingView: View {
         if let codec = info?.codec, !codec.isEmpty { delen.append(codec) }
         delen.append("live")
         return delen.joined(separator: " · ")
+    }
+
+    /// Slaaptimer: maan + 15/30/60 minuten, of aftellen met uit-knop.
+    /// De fade-out en pauze zelf zitten in PlayerEngine.setSleepTimer.
+    private var slaapKnoppen: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "moon")
+                .foregroundStyle(player.sleepRemaining != nil ? Term.green : Term.dim)
+            if let rest = player.sleepRemaining {
+                Text(termTime(rest)).font(Term.small).foregroundStyle(Term.green)
+                Button("uit") { player.setSleepTimer(minutes: nil) }
+                    .font(Term.small).foregroundStyle(Term.amber)
+                    .buttonStyle(.plain)
+            } else {
+                ForEach([15, 30, 60], id: \.self) { minuten in
+                    Button("\(minuten)m") { player.setSleepTimer(minutes: minuten) }
+                        .font(Term.small).foregroundStyle(Term.dim)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Term.panel)
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(Term.faint, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     var body: some View {
@@ -322,6 +395,17 @@ struct MobileNowPlayingView: View {
                     MechKey(titel: "|<<") { player.previous() }
                     MechKey(titel: player.isPlaying ? "pauze" : "speel", gevuld: true) { player.togglePlayPause() }
                     MechKey(titel: ">>|") { player.next() }
+                }
+                HStack(spacing: 12) {
+                    Button { favorieten.toggle(t) } label: {
+                        Image(systemName: favorieten.isFavorite(t) ? "star.fill" : "star")
+                            .font(.system(size: 20))
+                            .foregroundStyle(favorieten.isFavorite(t) ? Term.amber : Term.dim)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(favorieten.isFavorite(t) ? "verwijder favoriet" : "maak favoriet")
+                    Spacer()
+                    slaapKnoppen
                 }
             } else {
                 Text("niets speelt").font(Term.font).foregroundStyle(Term.faint)

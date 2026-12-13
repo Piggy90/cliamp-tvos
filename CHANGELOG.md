@@ -6,6 +6,26 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.9] - 2026-12-13
+
+### Added
+- Favorites: swipe a row (or tap the star on Now Playing) to favorite a
+  station or track. Favorites show a star in the row and get their own
+  section at the top of the radio tab, playable as a separate queue —
+  including stations from Radio Browser (snapshot stored as JSON in
+  UserDefaults). Embedded artwork and Jellyfin tokens stay out of the
+  snapshot on purpose.
+- Sleep timer on Now Playing: 15/30/60 minutes with a moon icon and
+  countdown, also shown in the mini-player. Volume fades out in the
+  last 30 seconds, then playback pauses and volume is restored.
+
+## [v0.1.22] - 2026-12-13
+
+### Added
+- Shared favorites store and sleep timer in PlayerEngine (the timer
+  logic is available on tvOS; the favorites UI is not wired up there yet).
+
+
 ## [ios-v0.1.8] - 2026-12-13
 
 ### Fixed

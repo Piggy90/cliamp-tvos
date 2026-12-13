@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 // Eén muzieknummer uit welke bron dan ook. `streamURL` is wat AVPlayer afspeelt:
 // een http-stream (radio), een Jellyfin-audiostream, of een lokaal bestand.
@@ -97,5 +98,77 @@ struct JellyfinSettings: Codable, Equatable {
 
     static func clear() {
         UserDefaults.standard.removeObject(forKey: key)
+    }
+}
+
+// ── Favorieten ───────────────────────────────────────────────────────────────
+// Een favoriet is een snapshot van de track (zonder ingesloten artwork en
+// zonder artwork-token: die blijven bewust buiten de opslag). Zo kan een
+// favoriet uit Radio Browser ook afgespeeld worden als de zoeklijst
+// inmiddels andere stations toont.
+struct FavoriteTrack: Codable, Identifiable, Hashable {
+    let id: String
+    var title: String
+    var artist: String
+    var album: String?
+    var duration: TimeInterval?
+    var streamURL: String
+    var artworkURL: String?
+    var source: String
+
+    init(track: Track) {
+        id = track.id
+        title = track.title
+        artist = track.artist
+        album = track.album
+        duration = track.duration
+        streamURL = track.streamURL.absoluteString
+        artworkURL = track.artworkURL?.absoluteString
+        source = track.source.rawValue
+    }
+
+    var track: Track? {
+        guard let url = URL(string: streamURL) else { return nil }
+        return Track(id: id, title: title, artist: artist, album: album,
+                     duration: duration, streamURL: url,
+                     artworkURL: artworkURL.flatMap { URL(string: $0) },
+                     artworkToken: nil,
+                     source: Track.Source(rawValue: source) ?? .radio)
+    }
+}
+
+/// Favorieten-opslag in UserDefaults (JSON). Gedeeld door iOS en tvOS;
+/// de UI zit voorlopig alleen op iOS (ster via swipe + Now Playing,
+/// sectie bovenaan de radio-lijst).
+@MainActor
+final class FavoritesStore: ObservableObject {
+    static let shared = FavoritesStore()
+
+    @Published private(set) var favorites: [FavoriteTrack] = []
+
+    private let key = "cliamp.favorites"
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: key),
+           let lijst = try? JSONDecoder().decode([FavoriteTrack].self, from: data) {
+            favorites = lijst
+        }
+    }
+
+    var tracks: [Track] { favorites.compactMap { $0.track } }
+
+    func isFavorite(_ track: Track) -> Bool {
+        favorites.contains { $0.id == track.id }
+    }
+
+    func toggle(_ track: Track) {
+        if isFavorite(track) {
+            favorites.removeAll { $0.id == track.id }
+        } else {
+            favorites.append(FavoriteTrack(track: track))
+        }
+        if let data = try? JSONEncoder().encode(favorites) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
     }
 }

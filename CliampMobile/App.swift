@@ -36,7 +36,8 @@ struct MobileRootView: View {
                 .tabItem { Label("radio browser", systemImage: "magnifyingglass") }
                 .tag(0)
             MobileTrackListView(title: "radio", prompt: "10 stations · live",
-                                tracks: radioTracks, miniZichtbaar: miniToont, player: player)
+                                tracks: radioTracks, miniZichtbaar: miniToont,
+                                toonFavorieten: true, player: player)
                 .tabItem { Label("radio", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(1)
             MobileTrackListView(title: "jellyfin", prompt: "je muziekserver",
@@ -92,6 +93,13 @@ struct MobileRootView: View {
                         Text(t.artist).font(Term.tiny).foregroundStyle(Term.dim).lineLimit(1)
                     }
                     Spacer()
+                    if let rest = player.sleepRemaining {
+                        HStack(spacing: 4) {
+                            Image(systemName: "moon").font(.system(size: 12))
+                            Text(termTime(rest)).font(Term.tiny)
+                        }
+                        .foregroundStyle(Term.green)
+                    }
                     Button { player.togglePlayPause() } label: {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 20)).foregroundStyle(Term.green)

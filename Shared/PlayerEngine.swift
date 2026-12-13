@@ -23,6 +23,11 @@ final class PlayerEngine: ObservableObject {
     /// Bitrate/codec van de huidige stream, uit ICY-headers of de
     /// Radio Browser-lijst. Voor de `128 kbps · mp3 · live`-regel.
     @Published var streamInfo: StreamInfo?
+    /// Slaaptimer: resterende seconden, nil = uit. In de laatste
+    /// 30 seconden fade het volume weg, daarna pauzeert de speler.
+    @Published var sleepRemaining: TimeInterval?
+    private var sleepTask: Task<Void, Never>?
+    private var volumeVoorFade: Float = 1.0
     private var icyTask: Task<Void, any Error>?
 
     enum RepeatMode: String { case off, all, one }
@@ -330,6 +335,39 @@ final class PlayerEngine: ObservableObject {
         volumeDB = db
         // 0 dB = volle schaal; negatief verzwakt. AVPlayer-volume is lineair 0...1.
         player.volume = Float(pow(10.0, db / 20.0))
+        volumeVoorFade = player.volume
+    }
+
+    /// Slaaptimer zetten (minuten) of uitzetten (nil). Telt elke seconde
+    /// af; in de laatste 30 seconden fade het volume naar stil, daarna
+    /// pauzeert de speler en wordt het volume hersteld.
+    func setSleepTimer(minutes: Int?) {
+        sleepTask?.cancel()
+        sleepTask = nil
+        player.volume = volumeVoorFade
+        guard let minutes, minutes > 0 else {
+            sleepRemaining = nil
+            return
+        }
+        volumeVoorFade = player.volume
+        sleepRemaining = TimeInterval(minutes * 60)
+        sleepTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard let self, var rest = self.sleepRemaining else { return }
+                rest -= 1
+                if rest <= 0 {
+                    self.pause()
+                    self.sleepRemaining = nil
+                    self.player.volume = self.volumeVoorFade
+                    return
+                }
+                self.sleepRemaining = rest
+                if rest <= 30 {
+                    self.player.volume = self.volumeVoorFade * Float(rest / 30.0)
+                }
+            }
+        }
     }
 
     private func handleTrackEnded() {
