@@ -1,13 +1,10 @@
 <p align="center">
-  <img src="docs/github-logo.png" alt="CliampTV logo — a terminal window with an audio waveform inside a TV outline" width="520">
+  <img src="docs/banner.png" alt="CliampTV — retro terminal music player for Apple TV" width="100%">
 </p>
 
-<h1 align="center">CliampTV</h1>
-
 <p align="center">
-  <strong>Retro terminal music player for Apple TV.</strong><br>
-  Radio with station logos, your own Jellyfin library, local files —
-  all in a monospace terminal look, controlled entirely with the Siri Remote.
+  <strong>Radio with station logos, your own Jellyfin library, local files —<br>
+  all in a monospace terminal look, controlled entirely with the Siri Remote.</strong>
 </p>
 
 <p align="center">
@@ -15,7 +12,19 @@
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-000000?style=flat-square">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-5.0-F05138?style=flat-square">
   <img alt="Latest release" src="https://img.shields.io/github/v/release/Piggy90/cliamp-tvos?style=flat-square">
+  <img alt="Downloads" src="https://img.shields.io/github/downloads/Piggy90/cliamp-tvos/total?style=flat-square">
   <img alt="License: modified MIT (personal use)" src="https://img.shields.io/badge/license-modified%20MIT-lightgrey?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#install-sideload">Install</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="#build">Build</a> ·
+  <a href="#project-layout">Project layout</a> ·
+  <a href="#license">License</a>
 </p>
 
 ## Screenshots
@@ -77,6 +86,29 @@ JSON source, not a release page:
 `https://piggy90.github.io/cliamp-tvos/apps.json`
 
 (raw fallback: `https://raw.githubusercontent.com/Piggy90/cliamp-tvos/main/docs/apps.json`)
+
+## FAQ
+
+**Why isn't CliampTV on the App Store?**
+It's a personal project, distributed as an unsigned IPA you sign yourself with a
+free Apple ID. See [Install](#install-sideload) above.
+
+**The app stopped opening after a week. What happened?**
+That's the free developer provisioning expiring — a signature made with a free
+Apple ID is only valid for a limited time. Re-sign and reinstall the IPA with
+atvloadly or Sideloadly and it works again; your settings stay on the device.
+
+**Where do my Jellyfin server address and token go?**
+Nowhere else: they are entered in the app (Settings) and stay only on the
+Apple TV.
+
+**Is the spectrum visualizer a real audio analysis?**
+No. tvOS offers no audio tap, so the bars animate with the playback tempo
+instead — old-school looks, honest limits.
+
+**Can I change the colours?**
+Yes: Settings has five accent themes (Soft green, Terminal green, Amber, Blue,
+Purple), saved on the device.
 
 ## Build
 
