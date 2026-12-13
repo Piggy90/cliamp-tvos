@@ -52,9 +52,9 @@ struct MobileRootView: View {
         .overlay(alignment: .bottom) {
             if player.currentTrack != nil && tab != 5 && miniZichtbaar {
                 miniPlayer()
-                    // Boven de tabbalk schuiven, zodat Jellyfin/Instellingen
-                    // bereikbaar blijven; hoogte van de balk + mini-speler zelf.
-                    .padding(.bottom, 118)
+                    // Net boven de tabbalk: de balk dekt de mini-speler niet
+                    // af en Jellyfin/Instellingen blijven bereikbaar.
+                    .padding(.bottom, 98)
             }
         }
         .onAppear { refreshLocal(); refreshJellyfin() }

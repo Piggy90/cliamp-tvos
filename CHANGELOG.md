@@ -6,6 +6,12 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.3] - 2026-12-13
+
+### Fixed
+- The mini-player floated too far above the tab bar. Reduced the bottom
+  padding so it sits just above the tab bar (Jellyfin/Settings stay reachable).
+
 ## [v0.1.17] - 2026-12-13
 
 ### Fixed
