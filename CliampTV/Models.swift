@@ -1,0 +1,59 @@
+import Foundation
+
+// Eén muzieknummer uit welke bron dan ook. `streamURL` is wat AVPlayer afspeelt:
+// een http-stream (radio), een Jellyfin-audiostream, of een lokaal bestand.
+struct Track: Identifiable, Hashable {
+    let id: String
+    var title: String
+    var artist: String
+    var album: String?
+    var duration: TimeInterval?
+    var streamURL: URL
+    var artworkURL: URL?
+    var source: Source
+
+    enum Source: String {
+        case radio = "Radio"
+        case lokaal = "Lokaal"
+        case jellyfin = "Jellyfin"
+
+        var symbool: String {
+            switch self {
+            case .radio: return "dot.radiowaves.left.and.right"
+            case .lokaal: return "folder"
+            case .jellyfin: return "play.rectangle.on.rectangle"
+            }
+        }
+    }
+}
+
+struct RadioStation: Identifiable, Hashable {
+    let id: String
+    var name: String
+    var url: String
+    var genre: String?
+
+    var track: Track {
+        Track(id: "radio-" + id, title: name, artist: genre ?? "Radio",
+              album: nil, duration: nil, streamURL: URL(string: url)!,
+              artworkURL: nil, source: .radio)
+    }
+}
+
+struct JellyfinItem: Decodable {
+    let Id: String
+    let Name: String
+    let Type: String?
+    let Artists: [String]?
+    let Album: String?
+    let RunTimeTicks: Int64?
+    let ImageTags: [String: String]?
+}
+
+// Opslag van de Jellyfin-instellingen (server + token blijven lokaal op de Apple TV).
+struct JellyfinSettings: Codable, Equatable {
+    var serverURL: String = "http://192.168.1.135:8096"
+    var apiKey: String = ""
+    var userId: String = ""
+    var accessToken: String = ""
+}

@@ -1,0 +1,63 @@
+# Bouwt CliampTV ongetekend (zelfde patroon als chiaki-tvos).
+# atvloadly op het lab tekent en installeert met een gratis Apple ID.
+name: tvOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gereedschap
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+          xcrun --sdk appletvos --show-sdk-version
+
+      - name: Xcode-project genereren
+        run: xcodegen generate
+
+      - name: Bouwen voor tvOS (zonder handtekening)
+        run: |
+          set -o pipefail
+          xcodebuild -project CliampTV.xcodeproj -target CliampTV \
+            -configuration Release -sdk appletvos \
+            CONFIGURATION_BUILD_DIR="$PWD/build/out" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build-xcodebuild.log 2>&1 || { grep -E "error:" build-xcodebuild.log | sort -u | head -n 60; exit 1; }
+          grep -E "warning:" build-xcodebuild.log | sort -u | head -n 40 || true
+          # Een groene run zonder programma telt niet (les uit chiaki-tvos).
+          test -x build/out/CliampTV.app/CliampTV
+
+      - name: IPA maken
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/out/CliampTV.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../CliampTV.ipa Payload)
+          ls -l build/CliampTV.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CliampTV
+          path: build/CliampTV.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build-xcodebuild.log
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/CliampTV.ipa --title "$GITHUB_REF_NAME (tvOS)" --notes "Unsigned IPA for Apple TV (tvOS 17+). Sideload with atvloadly, which signs it with your Apple ID."
