@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.11").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.12").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -103,6 +103,7 @@ struct nowPlayingStrip: View {
 // ── Lijstscherm (radio / lokaal / jellyfin) ──────────────────────────────────
 struct TrackListView: View {
     @ObservedObject var player: PlayerEngine
+    @Binding var tab: Int
     var title: String
     var prompt: String
     @Binding var tracks: [Track]
@@ -115,6 +116,7 @@ struct TrackListView: View {
                 Spacer()
                 Text(prompt).font(Term.small).foregroundStyle(Term.dim)
             }
+            Text("menu = terug naar home").font(Term.tiny).foregroundStyle(Term.faint)
             if tracks.isEmpty {
                 Text("$ (leeg) — nog geen nummers gevonden")
                     .font(Term.font).foregroundStyle(Term.faint)
@@ -155,6 +157,7 @@ struct TrackListView: View {
         }
         .padding(64)
         .background(Term.bg)
+        .onExitCommand { tab = -1 }
     }
 }
 

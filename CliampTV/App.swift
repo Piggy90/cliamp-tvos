@@ -26,10 +26,10 @@ struct RootView: View {
             Group {
                 switch tab {
                 case 0:
-                    TrackListView(player: player, title: "$ radio", prompt: "selecteer station om te spelen",
+                    TrackListView(player: player, tab: $tab, title: "$ radio", prompt: "selecteer station om te spelen",
                                   tracks: $radioTracks, isLive: true)
                 case 1:
-                    TrackListView(player: player, title: "$ lokaal", prompt: "bestanden in de app-map",
+                    TrackListView(player: player, tab: $tab, title: "$ lokaal", prompt: "bestanden in de app-map",
                                   tracks: $localTracks)
                 case 2:
                     jellyfinScreen
@@ -57,7 +57,7 @@ struct RootView: View {
 
     private var jellyfinScreen: some View {
         VStack(alignment: .leading, spacing: 20) {
-            TrackListView(player: player, title: "$ jellyfin", prompt: "192.168.1.135:8096",
+            TrackListView(player: player, tab: $tab, title: "$ jellyfin", prompt: "192.168.1.135:8096",
                           tracks: $jellyTracks)
             if let err = jellyError {
                 Text("! \(err) — open Instellingen (tab of knop hierboven) om server en token in te vullen.")
