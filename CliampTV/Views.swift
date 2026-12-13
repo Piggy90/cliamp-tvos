@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.10").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.11").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -33,7 +33,7 @@ struct HomeTerminalView: View {
 
             nowPlayingStrip(player: player, tab: $tab)
 
-            Text("▸ select = openen · tik op NU SPEELT = bediening · menu = terug · muziek speelt door op de achtergrond")
+            Text("▸ select = openen · NU SPEELT-strip = bediening · menu = terug · muziek speelt door op de achtergrond")
                 .font(Term.tiny).foregroundStyle(Term.faint)
             Text("└──────────────────────────────────────────────┘")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -65,26 +65,33 @@ struct HomeTerminalView: View {
 struct nowPlayingStrip: View {
     @ObservedObject var player: PlayerEngine
     @Binding var tab: Int
+    @FocusState private var stripFocus: Bool
+
     var body: some View {
         Group {
             if let t = player.currentTrack {
-                HStack(spacing: 24) {
-                    TrackThumb(track: t)
-                        .frame(width: 80, height: 80)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                    SpectrumView(level: player.isPlaying ? player.audioLevel : 0, bars: 18)
-                        .frame(width: 340, height: 80)
-                    Text(player.isPlaying ? "▶" : "❚❚").font(.system(size: 34, design: .monospaced)).foregroundStyle(Term.green)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(t.title).font(.system(size: 28, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
-                        Text("\(t.artist) · \(t.source.rawValue)").font(Term.small).foregroundStyle(Term.dim)
+                Button {
+                    tab = 3
+                } label: {
+                    HStack(spacing: 24) {
+                        TrackThumb(track: t)
+                            .frame(width: 80, height: 80)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        SpectrumView(level: player.isPlaying ? player.audioLevel : 0, bars: 18)
+                            .frame(width: 340, height: 80)
+                        Text(player.isPlaying ? "▶" : "❚❚").font(.system(size: 34, design: .monospaced)).foregroundStyle(Term.green)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(t.title).font(.system(size: 28, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
+                            Text("\(t.artist) · \(t.source.rawValue)").font(Term.small).foregroundStyle(Term.dim)
+                        }
+                        Spacer()
+                        Text(stripFocus ? "▸ open bediening" : "\(termTime(player.progress)) / \(termTime(player.duration))")
+                            .font(Term.small).foregroundStyle(stripFocus ? Term.amber : Term.dim)
                     }
-                    Spacer()
-                    Text("\(termTime(player.progress)) / \(termTime(player.duration))")
-                        .font(Term.small).foregroundStyle(Term.dim)
+                    .termPanel(focused: stripFocus)
                 }
-                .termPanel()
-                .onTapGesture { tab = 3 }
+                .buttonStyle(.plain)
+                .focused($stripFocus)
             } else {
                 Text("$ niets speelt nog — kies hierboven een bron")
                     .font(Term.small).foregroundStyle(Term.faint)

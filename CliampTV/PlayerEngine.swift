@@ -63,8 +63,18 @@ final class PlayerEngine: ObservableObject {
 
     func play(queue tracks: [Track], at index: Int = 0) {
         guard !tracks.isEmpty else { return }
+        let doel = max(0, min(index, tracks.count - 1))
+        // Zelfde track opnieuw kiezen: stream door laten spelen in plaats
+        // van opnieuw te laden (geen nieuwe verbinding, geen herstart).
+        if currentTrack?.id == tracks[doel].id, player.currentItem != nil {
+            queue = tracks
+            currentIndex = doel
+            if !isPlaying { resume() }
+            updateNowPlayingInfo()
+            return
+        }
         queue = tracks
-        currentIndex = max(0, min(index, tracks.count - 1))
+        currentIndex = doel
         loadCurrent(autoplay: true, keepProgress: false)
     }
 
