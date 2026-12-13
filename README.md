@@ -1,31 +1,98 @@
-# CliampTV
+<p align="center">
+  <img src="docs/github-logo.png" alt="CliampTV logo — a terminal window with an audio waveform inside a TV outline" width="520">
+</p>
 
-Retro terminal-muziekspeler voor de Apple TV, zelf spelend in Swift — geen afstandsbediening
-van een andere machine.
+<h1 align="center">CliampTV</h1>
 
-Gebouwd naar het patroon van [chiaki-tvos](https://github.com/Piggy90/chiaki-tvos):
-XcodeGen-project, ongetekende IPA uit GitHub Actions, installeren/tekenen met atvloadly.
+<p align="center">
+  <strong>Retro terminal music player for Apple TV.</strong><br>
+  Radio with station logos, your own Jellyfin library, local files —
+  all in a monospace terminal look, controlled entirely with the Siri Remote.
+</p>
 
-## Bronnen (v0.1.0)
+<p align="center">
+  <img alt="tvOS 17+" src="https://img.shields.io/badge/tvOS-17%2B-000000?style=flat-square">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-5.0-F05138?style=flat-square">
+  <img alt="Latest release" src="https://img.shields.io/github/v/release/Piggy90/cliamp-tvos?style=flat-square">
+  <img alt="License: personal project" src="https://img.shields.io/badge/license-personal%20project-lightgrey?style=flat-square">
+</p>
 
-- **Radio** — tien vaste stations met logo (Radio 10, Qmusic, Veronica, NPO Radio 2,
-  Sublime, Sky Radio, NPO 3FM, NPO Radio 5, Classic FM, Nightride FM).
-- **Lokaal** — audiobestanden in de app-map op de Apple TV.
-- **Jellyfin** — eigen server op het thuisnetwerk. Serveradres en token vul je in
-  via Instellingen in de app; ze blijven alleen op de Apple TV bewaard.
+## Screenshots
 
-## Bediening
+<p align="center">
+  <img src="docs/shot-home.png" alt="CliampTV home screen with Radio, Jellyfin and Settings cards" width="31%">
+  <img src="docs/shot-radio.png" alt="Radio list with station logos" width="31%">
+  <img src="docs/shot-nowplaying.png" alt="Now Playing with spectrum visualizer bars" width="31%">
+</p>
 
-Siri Remote: pijltjes = bewegen, select = openen/speel-pauze, menu = terug naar de prompt.
-Now Playing (tab 3, via de strip onderin het beginscherm in een volgende versie bereikbaar):
-vorige, play/pauze, volgende, shuffle, herhaal.
+## Features
 
-## Bouwen
+- **Radio** — ten built-in live stations (Radio 10, Qmusic, Radio Veronica,
+  NPO Radio 2, Sublime, Sky Radio, NPO 3FM, NPO Radio 5, Classic FM, Nightride FM),
+  each with its own logo in the list and in Now Playing.
+- **Jellyfin** — your own music server. Enter server address and token in the app
+  (Settings); they stay only on the Apple TV. Album art is loaded from the album
+  image, with the track cover as fallback.
+- **Local files** — audio files in the app's Documents folder, with title, artist,
+  album and embedded cover read from the file itself.
+- **Background playback** — music keeps playing when you go back to the home screen
+  or the Apple TV home screen. The `NU SPEELT` strip on the home screen is focusable
+  and opens the controls; re-selecting the current station does not restart the stream.
+- **Terminal look, five themes** — monospace, dark panels, and a choice of accent themes
+  in Settings (Soft green default, Terminal green, Amber, Blue, Purple), saved on the device.
+- **Spectrum visualizer** — old-school bars with peak markers in Now Playing and on the
+  home strip, in your chosen theme colour. The bars animate with the playback tempo;
+  tvOS offers no audio tap for a true spectrum analysis.
+- **System controls** — play/pause on the Siri Remote works, including next/previous
+  and the media controls in tvOS home.
 
-Lokaal (Mac): `brew install xcodegen && xcodegen generate && open CliampTV.xcodeproj`
+## Controls
 
-CI: push een tag `v*` of run workflow **tvOS** handmatig. Artefact heet `CliampTV.ipa`.
+| Remote | Action |
+| --- | --- |
+| Arrows | Move focus |
+| Select | Open / play-pause |
+| Menu | Back to home (from lists, Now Playing and Settings) |
+| Play/Pause | Play / pause, also while browsing |
 
-## Licentie
+## Install (sideload)
 
-Persoonlijk project. Het terminal-gevoel volgt Cliamp (MIT-achtige speler op de laptop).
+CliampTV is not on the App Store. Releases provide an unsigned `.ipa` for Apple TV
+(tvOS 17+); sign and install it with a free Apple ID using
+[atvloadly](https://github.com/Dadoum/Provision) or Sideloadly.
+
+1. Download `CliampTV.ipa` from the [latest release](https://github.com/Piggy90/cliamp-tvos/releases/latest).
+2. Open atvloadly (or Sideloadly), pick your Apple TV and the downloaded file.
+3. Install. Refresh the signature before it expires (free developer provisioning).
+
+## Build
+
+Requirements: macOS with Xcode 16+ (tvOS 17+ SDK) and
+[XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```bash
+brew install xcodegen
+xcodegen generate
+open CliampTV.xcodeproj
+```
+
+CI: GitHub Actions (workflow **tvOS**) builds an unsigned IPA.
+A tag `v*` publishes a release; the tag version must match
+`CFBundleShortVersionString` in `project.yml`.
+
+## Project layout
+
+- `CliampTV/` — SwiftUI app: `App.swift`, `Views.swift`, `PlayerEngine.swift`,
+  `Providers.swift`, `Models.swift`, `TerminalTheme.swift`.
+- `CliampTV/stations/` — station logo PNGs bundled with the app.
+- `CliampTV/Assets.xcassets/` — layered app icon and Top Shelf images.
+- `scripts/` — logo generation scripts (`make-logo.py`, `make-assets.py`).
+- `.github/workflows/tvos.yml` — CI build and release.
+
+Built following the chiaki-tvos pattern: XcodeGen project, unsigned IPA from
+GitHub Actions, signing and installing via atvloadly.
+
+## License
+
+Personal project. The terminal feel follows Cliamp (MIT-like player on the laptop).
+Station logos belong to their respective broadcasters.
