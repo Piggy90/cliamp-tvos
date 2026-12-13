@@ -110,6 +110,7 @@ struct MobileRootView: View {
 
 /// Mechanische toets: drukt letterlijk in (3pt) met veer-terugslag.
 struct MechKey: View {
+    @ObservedObject private var thema = ThemeStore.shared
     var titel: String
     var gevuld: Bool = false
     var actie: () -> Void
@@ -140,6 +141,7 @@ struct MechKey: View {
 
 /// Brick meter: gestapelde blokjes met piekmarkering (zoals Kleeamp).
 struct BrickMeterView: View {
+    @ObservedObject private var thema = ThemeStore.shared
     var level: Float
     var columns: Int = 24
     @State private var pieken: [Double] = []

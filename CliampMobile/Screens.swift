@@ -6,6 +6,7 @@ struct MobileTrackListView: View {
     var prompt: String
     var tracks: [Track]
     @ObservedObject var player: PlayerEngine
+    @ObservedObject private var thema = ThemeStore.shared
     @State private var toonSpeler = false
 
     var body: some View {
@@ -63,6 +64,7 @@ struct MobileTrackListView: View {
 // ── Radio Browser mobiel: zoeken, chips, paginering ──────────────────────────
 struct MobileRadioBrowserView: View {
     @ObservedObject var player: PlayerEngine
+    @ObservedObject private var thema = ThemeStore.shared
     @Binding var tracks: [Track]
     @State private var zoektekst = ""
     @State private var melding: String?
@@ -215,6 +217,7 @@ struct MobileRadioBrowserView: View {
 // ── Now Playing mobiel met brick meter ───────────────────────────────────────
 struct MobileNowPlayingView: View {
     @ObservedObject var player: PlayerEngine
+    @ObservedObject private var thema = ThemeStore.shared
     var sluit: () -> Void
 
     var body: some View {

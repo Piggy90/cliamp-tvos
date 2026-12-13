@@ -13,6 +13,14 @@ version becomes the release body).
   scaling fix (see [ios-v0.1.1]). The split into per-app releases starts here:
   tv releases use `v*` tags, iOS releases use `ios-v*` tags.
 
+## [ios-v0.1.2] - 2026-12-13
+
+### Fixed
+- Radio Browser (and the other list screens) did not recolour when the theme
+  changed in Settings. The screens read `Term.*` but never observed
+  `ThemeStore`, so SwiftUI kept the old colours until the view was rebuilt.
+  All mobile screens now observe the shared theme store.
+
 ## [ios-v0.1.1] - 2026-12-13
 
 ### Fixed

@@ -3,6 +3,7 @@ import UIKit
 
 // ── Artwork: lijstthumbnail en Now Playing-cover (URL of ingesloten data) ────
 struct ArtworkImage: View {
+    @ObservedObject private var thema = ThemeStore.shared
     var url: URL
     var token: String?
     @State private var image: UIImage?
@@ -31,6 +32,7 @@ struct ArtworkImage: View {
 }
 
 struct TrackThumb: View {
+    @ObservedObject private var thema = ThemeStore.shared
     var track: Track
 
     var body: some View {
