@@ -24,6 +24,7 @@ struct MobileRootView: View {
     @State private var localTracks: [Track] = []
     @State private var jellyTracks: [Track] = []
     @State private var jellyError: String?
+    @State private var jellyLaden = false
     @State private var miniZichtbaar = true
 
     var body: some View {
@@ -35,15 +36,16 @@ struct MobileRootView: View {
                                 tracks: radioTracks, player: player)
                 .tabItem { Label("radio", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(1)
-            MobileTrackListView(title: "jellyfin", prompt: jellyError ?? "je muziekserver",
-                                tracks: jellyTracks, player: player)
+            MobileTrackListView(title: "jellyfin", prompt: "je muziekserver",
+                                tracks: jellyTracks, player: player,
+                                laden: jellyLaden, foutmelding: jellyError)
                 .tabItem { Label("jellyfin", systemImage: "play.rectangle.on.rectangle") }
                 .tag(2)
             MobileTrackListView(title: "lokaal", prompt: "bestanden in de app-map",
                                 tracks: localTracks, player: player)
                 .tabItem { Label("lokaal", systemImage: "folder") }
                 .tag(3)
-            MobileSettingsView(tab: $tab) { refreshJellyfin() }
+            MobileSettingsView(tab: $tab, onSaved: { await refreshJellyfin() })
                 .tabItem { Label("instellingen", systemImage: "gearshape") }
                 .tag(4)
         }
@@ -57,7 +59,7 @@ struct MobileRootView: View {
                     .padding(.bottom, 98)
             }
         }
-        .onAppear { refreshLocal(); refreshJellyfin() }
+        .onAppear { refreshLocal(); Task { _ = await refreshJellyfin() } }
         .onReceive(NotificationCenter.default.publisher(for: .cliampOpenNowPlaying)) { _ in
             tab = 5
         }
@@ -105,16 +107,22 @@ struct MobileRootView: View {
 
     private func refreshLocal() { localTracks = Providers.localTracks() }
 
-    private func refreshJellyfin() {
+    private func refreshJellyfin() async -> String {
         let s = JellyfinSettings.load()
         jellyError = nil
-        Task {
-            do {
-                jellyTracks = try await Providers.jellyfinTracks(settings: s)
-            } catch {
-                jellyError = "jellyfin: \(error.localizedDescription)"
-                jellyTracks = []
-            }
+        jellyLaden = true
+        do {
+            let tracks = try await Providers.jellyfinTracks(settings: s)
+            jellyTracks = tracks
+            jellyLaden = false
+            return tracks.isEmpty
+                ? "opgeslagen, maar jellyfin gaf geen nummers terug"
+                : "gelukt: \(tracks.count) nummers geladen"
+        } catch {
+            jellyLaden = false
+            jellyError = "jellyfin: \(error.localizedDescription)"
+            jellyTracks = []
+            return "mislukt: \(error.localizedDescription)"
         }
     }
 }

@@ -5,6 +5,8 @@ struct MobileTrackListView: View {
     var title: String
     var prompt: String
     var tracks: [Track]
+    var laden: Bool = false
+    var foutmelding: String? = nil
     @ObservedObject var player: PlayerEngine
     @ObservedObject private var thema = ThemeStore.shared
     @State private var toonSpeler = false
@@ -18,7 +20,22 @@ struct MobileTrackListView: View {
                     Text(prompt).font(Term.small).foregroundStyle(Term.dim)
                 }
                 .padding(.horizontal, 22)
-                if tracks.isEmpty {
+                if laden {
+                    HStack(spacing: 10) {
+                        ProgressView().tint(Term.green)
+                        Text("laden…").font(Term.font).foregroundStyle(Term.dim)
+                    }
+                    .padding(.horizontal, 22).padding(.top, 40)
+                    Spacer()
+                } else if let foutmelding {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("kon jellyfin niet laden").font(Term.font).foregroundStyle(Term.amber)
+                        Text(foutmelding).font(Term.small).foregroundStyle(Term.dim)
+                        Text("controleer in instellingen het serveradres en de sleutels, dan bewaren en verversen").font(Term.tiny).foregroundStyle(Term.faint)
+                    }
+                    .padding(.horizontal, 22).padding(.top, 40)
+                    Spacer()
+                } else if tracks.isEmpty {
                     Text("niets hier").font(Term.font).foregroundStyle(Term.faint)
                         .padding(.horizontal, 22).padding(.top, 40)
                     Spacer()
@@ -267,12 +284,14 @@ struct MobileNowPlayingView: View {
 // ── Instellingen mobiel (thema + jellyfin) ───────────────────────────────────
 struct MobileSettingsView: View {
     @Binding var tab: Int
-    var onSaved: () -> Void
+    var onSaved: () async -> String
     @StateObject private var thema = ThemeStore.shared
     @State private var server = JellyfinSettings.load().serverURL
     @State private var token = JellyfinSettings.load().accessToken
     @State private var apiKey = JellyfinSettings.load().apiKey
     @State private var fout: String?
+    @State private var bezig = false
+    @State private var gelukt: String?
 
     var body: some View {
         NavigationStack {
@@ -310,16 +329,26 @@ struct MobileSettingsView: View {
                     veld(titel: "serveradres", tekst: $server)
                     veld(titel: "access-token", tekst: $token)
                     veld(titel: "api-sleutel (x-emby-token)", tekst: $apiKey)
-                    MechKey(titel: "bewaren en verversen", gevuld: true) { bewaar() }
+                    MechKey(titel: bezig ? "bezig…" : "bewaren en verversen", gevuld: true) { bewaar() }
+                    if bezig {
+                        HStack(spacing: 10) {
+                            ProgressView().tint(Term.green)
+                            Text("opslaan en jellyfin verversen…").font(Term.small).foregroundStyle(Term.dim)
+                        }
+                    }
                     MechKey(titel: "token wissen") {
                         JellyfinSettings.clear()
                         token = ""
                         apiKey = ""
                         fout = nil
-                        onSaved()
+                        gelukt = "token en api-sleutel gewist op dit toestel"
+                        Task { _ = await onSaved() }
                     }
                     if let fout {
                         Text(fout).font(Term.small).foregroundStyle(Term.amber)
+                    }
+                    if let gelukt {
+                        Text("✓ \(gelukt)").font(Term.small).foregroundStyle(Term.green)
                     }
                     Text("het token blijft alleen op dit toestel").font(Term.tiny).foregroundStyle(Term.faint)
                     Spacer(minLength: 40)
@@ -347,13 +376,36 @@ struct MobileSettingsView: View {
     }
 
     private func bewaar() {
+        gelukt = nil
         var s = JellyfinSettings.load()
         s.serverURL = server.trimmingCharacters(in: .whitespacesAndNewlines)
         s.accessToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
         s.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !s.serverURL.isEmpty else { fout = "vul een serveradres in"; return }
+        guard !s.serverURL.isEmpty else {
+            fout = "mislukt: vul een serveradres in"
+            return
+        }
+        // Eerst opslaan, dan pas verversen: de laadstatus blijft zichtbaar
+        // tot jellyfin antwoordt; de melding toont het echte resultaat.
         s.save()
+        // Controleer dat de waarden echt zijn opgeslagen.
+        let terug = JellyfinSettings.load()
+        guard terug.serverURL == s.serverURL,
+              terug.accessToken == s.accessToken,
+              terug.apiKey == s.apiKey else {
+            fout = "mislukt: opslaan op dit toestel is niet gelukt"
+            return
+        }
         fout = nil
-        onSaved()
+        bezig = true
+        Task {
+            let melding = await onSaved()
+            bezig = false
+            if melding.hasPrefix("mislukt") {
+                fout = melding
+            } else {
+                gelukt = melding
+            }
+        }
     }
 }

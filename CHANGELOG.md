@@ -6,6 +6,17 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.4] - 2026-12-13
+
+### Fixed
+- Saving Jellyfin settings gave no feedback, and a failed Jellyfin load
+  showed an empty list with no explanation. Settings now shows a spinner
+  while saving/refreshing, verifies the values were actually stored, and
+  reports success (with the track count) or the real error. The Jellyfin
+  tab shows a loading spinner while fetching and a clear error panel
+  (server address, keys, HTTP/network error) instead of a silent empty list.
+
+
 ## [ios-v0.1.3] - 2026-12-13
 
 ### Fixed
