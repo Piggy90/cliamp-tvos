@@ -1,0 +1,352 @@
+import SwiftUI
+
+// ── Mobiele lijsten (radio favorieten / jellyfin / lokaal) ───────────────────
+struct MobileTrackListView: View {
+    var title: String
+    var prompt: String
+    var tracks: [Track]
+    @ObservedObject var player: PlayerEngine
+    @State private var toonSpeler = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("$ " + title).font(.system(size: 26, weight: .bold, design: .monospaced)).foregroundStyle(Term.green)
+                    Spacer()
+                    Text(prompt).font(Term.small).foregroundStyle(Term.dim)
+                }
+                .padding(.horizontal, 22)
+                if tracks.isEmpty {
+                    Text("niets hier").font(Term.font).foregroundStyle(Term.faint)
+                        .padding(.horizontal, 22).padding(.top, 40)
+                    Spacer()
+                } else {
+                    List {
+                        ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
+                            Button {
+                                player.play(queue: tracks, at: i)
+                                toonSpeler = true
+                            } label: {
+                                HStack(spacing: 12) {
+                                    ArtPlaceholder(track: track).frame(width: 52, height: 52)
+                                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(track.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                                        Text(track.artist).font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
+                                    }
+                                    Spacer()
+                                    if player.currentTrack?.id == track.id {
+                                        Text(player.isPlaying ? "▶" : "❚❚").foregroundStyle(Term.amber)
+                                    }
+                                }
+                                .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.plain)
+                            .listRowSeparatorTint(Term.faint)
+                            .listRowBackground(Term.bg)
+                        }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Term.bg)
+            .sheet(isPresented: $toonSpeler) {
+                MobileNowPlayingView(player: player) { toonSpeler = false }
+            }
+        }
+    }
+}
+
+// ── Radio Browser mobiel: zoeken, chips, paginering ──────────────────────────
+struct MobileRadioBrowserView: View {
+    @ObservedObject var player: PlayerEngine
+    @Binding var tracks: [Track]
+    @State private var zoektekst = ""
+    @State private var melding: String?
+    @State private var laden = false
+    @State private var offset = 0
+    @State private var laatsteMode: Providers.RBMode = .topClick
+    @State private var toonSpeler = false
+
+    private let categorieen: [(naam: String, tag: String)] = [
+        ("pop", "pop"), ("rock", "rock"), ("jazz", "jazz"), ("classical", "classical"),
+        ("dance", "dance"), ("lofi", "lofi"), ("chill", "chill"), ("80s", "80s"),
+        ("nederland", "country:Netherlands"), ("duitsland", "country:Germany"),
+        ("frankrijk", "country:France"), ("vs", "country:United States"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                TextField("zoek station, bijv. radio 538", text: $zoektekst)
+                    .font(.system(size: 17, design: .monospaced))
+                    .foregroundStyle(.white)
+                    .padding(14)
+                    .background(Term.panel)
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Term.faint, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .padding(.horizontal, 22)
+                    .submitLabel(.search)
+                    .onSubmit { zoek() }
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        chip(titel: "meest gespeeld") { laad(mode: .topClick) }
+                        chip(titel: "hoogst gewaardeerd") { laad(mode: .topVote) }
+                        ForEach(categorieen, id: \.naam) { cat in
+                            chip(titel: cat.naam) {
+                                if cat.tag.hasPrefix("country:") {
+                                    laad(mode: .country(String(cat.tag.dropFirst(8))))
+                                } else {
+                                    laad(mode: .tag(cat.tag))
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 22)
+                }
+
+                if laden {
+                    Text("laden…").font(Term.small).foregroundStyle(Term.dim).padding(.horizontal, 22)
+                } else if let melding {
+                    Text(melding).font(Term.small).foregroundStyle(Term.amber).padding(.horizontal, 22)
+                }
+
+                if tracks.isEmpty && !laden {
+                    Text("niets hier — zoek of kies hierboven").font(Term.font).foregroundStyle(Term.faint)
+                        .padding(.horizontal, 22).padding(.top, 30)
+                    Spacer()
+                } else {
+                    List {
+                        ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
+                            Button {
+                                player.play(queue: tracks, at: i)
+                                toonSpeler = true
+                            } label: {
+                                HStack(spacing: 12) {
+                                    ArtPlaceholder(track: track).frame(width: 52, height: 52)
+                                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(track.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                                        Text(track.artist).font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
+                                    }
+                                    Spacer()
+                                    if player.currentTrack?.id == track.id {
+                                        Text(player.isPlaying ? "▶" : "❚❚").foregroundStyle(Term.amber)
+                                    } else {
+                                        Text("live").font(Term.tiny).foregroundStyle(Term.faint)
+                                    }
+                                }
+                                .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.plain)
+                            .listRowSeparatorTint(Term.faint)
+                            .listRowBackground(Term.bg)
+                        }
+                        Button { meer() } label: {
+                            Text("meer laden (+60)").font(Term.small).foregroundStyle(Term.green)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(Term.bg)
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                }
+            }
+            .navigationTitle("radio browser")
+            .background(Term.bg)
+            .sheet(isPresented: $toonSpeler) {
+                MobileNowPlayingView(player: player) { toonSpeler = false }
+            }
+            .task { if tracks.isEmpty { laad(mode: .topClick) } }
+        }
+    }
+
+    private func chip(titel: String, actie: @escaping () -> Void) -> some View {
+        Button(action: actie) {
+            Text(titel).font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Term.green)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(Term.panel)
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Term.faint, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func zoek() {
+        let q = zoektekst.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { melding = "typ eerst een zoekterm"; return }
+        laad(mode: .search(q))
+    }
+
+    private func laad(mode: Providers.RBMode) {
+        laatsteMode = mode; offset = 0; laden = true; melding = nil
+        Task {
+            do {
+                let nieuw = try await Providers.radioBrowser(mode: mode, limit: 60, offset: 0)
+                tracks = nieuw
+                if nieuw.isEmpty { melding = "geen stations gevonden" }
+            } catch {
+                melding = "radio-browser niet bereikbaar: \(error.localizedDescription)"
+            }
+            laden = false
+        }
+    }
+
+    private func meer() {
+        offset += 60; laden = true
+        Task {
+            do {
+                let extra = try await Providers.radioBrowser(mode: laatsteMode, limit: 60, offset: offset)
+                tracks += extra
+                if extra.isEmpty { melding = "geen verdere resultaten" }
+            } catch {
+                melding = "meer laden mislukt: \(error.localizedDescription)"
+            }
+            laden = false
+        }
+    }
+}
+
+// ── Now Playing mobiel met brick meter ───────────────────────────────────────
+struct MobileNowPlayingView: View {
+    @ObservedObject var player: PlayerEngine
+    var sluit: () -> Void
+
+    var body: some View {
+        VStack(spacing: 24) {
+            HStack {
+                Text("$ now playing").font(.system(size: 22, weight: .bold, design: .monospaced)).foregroundStyle(Term.green)
+                Spacer()
+                Button { sluit() } label: {
+                    Image(systemName: "chevron.down").font(.system(size: 20)).foregroundStyle(Term.dim)
+                }
+            }
+            if let t = player.currentTrack {
+                ArtPlaceholder(track: t)
+                    .frame(width: 260, height: 260)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Term.faint, lineWidth: 1))
+                VStack(spacing: 6) {
+                    Text(t.title).font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                    Text(t.artist).font(Term.font).foregroundStyle(Term.dim)
+                        .multilineTextAlignment(.center)
+                    Text("--- streaming ---").font(Term.tiny).foregroundStyle(Term.faint)
+                }
+                BrickMeterView(level: player.isPlaying ? player.audioLevel : 0, columns: 24)
+                    .frame(height: 90)
+                HStack {
+                    Text(termTime(player.progress)).font(Term.small).foregroundStyle(Term.dim)
+                    Spacer()
+                    Text(player.duration > 0 ? termTime(player.duration) : "live").font(Term.small).foregroundStyle(Term.dim)
+                }
+                HStack(spacing: 16) {
+                    MechKey(titel: "⏮") { player.previous() }
+                    MechKey(titel: player.isPlaying ? "pauze" : "speel", gevuld: true) { player.togglePlayPause() }
+                    MechKey(titel: "⏭") { player.next() }
+                }
+            } else {
+                Text("niets speelt").font(Term.font).foregroundStyle(Term.faint)
+                Spacer()
+            }
+            Spacer()
+        }
+        .padding(24)
+        .background(Term.bg)
+    }
+}
+
+// ── Instellingen mobiel (thema + jellyfin) ───────────────────────────────────
+struct MobileSettingsView: View {
+    @Binding var tab: Int
+    var onSaved: () -> Void
+    @StateObject private var thema = ThemeStore.shared
+    @State private var server = JellyfinSettings.load().serverURL
+    @State private var token = JellyfinSettings.load().accessToken
+    @State private var fout: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    Text("thema").font(Term.small).foregroundStyle(Term.dim)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                        ForEach(AppTheme.allCases) { optie in
+                            Button {
+                                thema.huidig = optie
+                            } label: {
+                                VStack(spacing: 8) {
+                                    HStack(spacing: 5) {
+                                        ForEach(optie.voorbeeld.indices, id: \.self) { i in
+                                            RoundedRectangle(cornerRadius: 3).fill(optie.voorbeeld[i])
+                                                .frame(width: 18, height: 18)
+                                        }
+                                    }
+                                    Text(optie.naam).font(Term.tiny)
+                                        .foregroundStyle(thema.huidig == optie ? optie.accent : Term.dim)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(Term.panel)
+                                .overlay(RoundedRectangle(cornerRadius: 10)
+                                    .stroke(thema.huidig == optie ? optie.accent : Term.faint,
+                                            lineWidth: thema.huidig == optie ? 2 : 1))
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    Text("jellyfin").font(Term.small).foregroundStyle(Term.dim)
+                    veld(titel: "serveradres", tekst: $server)
+                    veld(titel: "access-token", tekst: $token)
+                    MechKey(titel: "bewaren en verversen", gevuld: true) { bewaar() }
+                    MechKey(titel: "token wissen") {
+                        JellyfinSettings.clear()
+                        token = ""
+                        fout = nil
+                        onSaved()
+                    }
+                    if let fout {
+                        Text(fout).font(Term.small).foregroundStyle(Term.amber)
+                    }
+                    Text("het token blijft alleen op dit toestel").font(Term.tiny).foregroundStyle(Term.faint)
+                    Spacer(minLength: 40)
+                }
+                .padding(22)
+            }
+            .navigationTitle("instellingen")
+            .background(Term.bg)
+        }
+    }
+
+    private func veld(titel: String, tekst: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(titel).font(Term.small).foregroundStyle(Term.dim)
+            TextField("", text: tekst)
+                .font(.system(size: 16, design: .monospaced))
+                .foregroundStyle(.white)
+                .padding(12)
+                .background(Term.panel)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Term.faint, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+    }
+
+    private func bewaar() {
+        var s = JellyfinSettings.load()
+        s.serverURL = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        s.accessToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.serverURL.isEmpty else { fout = "vul een serveradres in"; return }
+        s.save()
+        fout = nil
+        onSaved()
+    }
+}

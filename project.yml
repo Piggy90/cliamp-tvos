@@ -6,6 +6,7 @@ options:
   bundleIdPrefix: dev.hobbithole
   deploymentTarget:
     tvOS: "17.0"
+    iOS: "17.0"
   createIntermediateGroups: true
 settings:
   base:
@@ -22,6 +23,9 @@ targets:
     platform: tvOS
     sources:
       - path: CliampTV
+        excludes:
+          - "**/.DS_Store"
+      - path: Shared
         excludes:
           - "**/.DS_Store"
     info:
@@ -45,4 +49,41 @@ targets:
         INFOPLIST_FILE: CliampTV/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+        ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: "YES"
+
+  # Mobiele client (iPhone/iPad), tweede target in dezelfde repo.
+  # Deelt Providers/Models/PlayerEngine/TerminalTheme met CliampTV;
+  # eigen UI in CliampMobile/ (touch i.p.v. Siri Remote-focus).
+  CliampMobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: CliampMobile
+        excludes:
+          - "**/.DS_Store"
+      - path: Shared
+        excludes:
+          - "**/.DS_Store"
+    info:
+      path: CliampMobile/Info.plist
+      properties:
+        CFBundleDisplayName: Cliamp
+        CFBundleName: Cliamp
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        UIBackgroundModes:
+          - audio
+        NSLocalNetworkUsageDescription: Cliamp verbindt met Jellyfin en radio op je thuisnetwerk.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hobbithole.cliampMobile
+        PRODUCT_NAME: Cliamp
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: CliampMobile/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
+        TARGETED_DEVICE_FAMILY: "1,2"
         ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: "YES"
