@@ -85,8 +85,31 @@ jobs:
           name: build-log
           path: build-xcodebuild.log
 
-      - name: Release
+      - name: Release (notes uit CHANGELOG.md, zelfde mechanisme als Hobbithole Dashboard)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/CliampTV.ipa --title "$GITHUB_REF_NAME (tvOS)" --notes "Unsigned IPA for Apple TV (tvOS 17+). Sideload with atvloadly, which signs it with your Apple ID."
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          notes_file=$(mktemp)
+          # Sectie ## [vX.Y.Z] uit CHANGELOG.md halen (tot de volgende ## [..]-kop)
+          notes=$(awk -v ver="$ver" '
+            BEGIN { grab=0 }
+            $0 ~ "^## \\[v" ver "\\]" { grab=1; next }
+            grab && $0 ~ /^## \[/ { exit }
+            grab { print }
+          ' CHANGELOG.md | sed -e 's/[[:space:]]*$//' | sed -e '/./,$!d' || true)
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            echo "::error::Geen CHANGELOG.md-sectie gevonden voor $GITHUB_REF_NAME. Voeg eerst een kop ## [$GITHUB_REF_NAME] toe aan CHANGELOG.md."
+            exit 1
+          fi
+          {
+            printf 'CliampTV **%s**\n\n' "$GITHUB_REF_NAME"
+            printf '%s\n' "$notes"
+            printf '\n---\n**Install** — unsigned IPA for Apple TV (tvOS 17+). Sideload with atvloadly, which signs it with your Apple ID.\n'
+          } > "$notes_file"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME (tvOS)" --notes-file "$notes_file"
+          else
+            gh release create "$GITHUB_REF_NAME" build/CliampTV.ipa --title "$GITHUB_REF_NAME (tvOS)" --notes-file "$notes_file" --verify-tag
+          fi

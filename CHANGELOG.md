@@ -1,0 +1,134 @@
+# CliampTV — Changelog
+
+All notable changes to CliampTV are documented here. This file is the source for the
+GitHub Release notes (same mechanism as Hobbithole Dashboard: the section for a
+version becomes the release body).
+
+## [v0.1.15] - 2026-12-13
+
+### Added
+- **Radio Browser** — search and browse roughly 68,000 stations from
+  radio-browser.info by name, genre tag (pop, rock, jazz, classical, dance,
+  lofi, chill, 80s) or country (Netherlands, Germany, France, United States),
+  plus top-clicked and top-rated lists. Results load in pages of 60, with
+  favicons as artwork in the list and in Now Playing. Broken streams are
+  filtered out. The existing ten favourite stations stay as the RADIO tab.
+
+## [v0.1.14] - 2026-12-13
+
+### Changed
+- Lab IP removed from the default settings: the default Jellyfin server is now
+  `http://localhost:8096`; enter your own server in Settings. The Jellyfin token
+  stays only on the Apple TV (UserDefaults), never in the repo.
+- README refreshed to the real feature set, with header logo and screenshots.
+
+### Added
+- **GitHub release pipeline hardened** — pinned XcodeGen, tag/version check
+  against `project.yml`, and an IPA content check (app icon/Top Shelf plus all
+  ten station logos) before a release is published.
+
+## [v0.1.13] - 2026-12-13
+
+### Fixed
+- **Jellyfin playback had no sound** — the stream URL went out without a token.
+  AVPlayer cannot set an Authorization header, so Jellyfin never handed out the
+  stream. The token now travels as `api_key` in the stream URL.
+- **Album art did not load** — covers now come from the album image (`AlbumId`,
+  400x400, token in the URL) with the track cover as fallback.
+- **Remote play/pause did nothing** — the Siri Remote commands (play, pause,
+  toggle, next, previous) are now explicitly enabled in
+  `MPRemoteCommandCenter`; the handlers already existed.
+
+## [v0.1.12] - 2026-12-13
+
+### Fixed
+- Menu button in the list screens (Radio, Local, Jellyfin) closed the app
+  instead of going home. The shared list screen now catches the Menu button
+  itself (`tab = -1`), with a "menu = back to home" hint above every list.
+
+## [v0.1.11] - 2026-12-13
+
+### Fixed
+- The `NU SPEELT` strip on home was tap-only and unreachable with the Siri
+  Remote. It is now a focusable button that opens Now Playing.
+- Re-selecting the currently playing station restarted the stream. `play()`
+  now reuses the running item when the track is the same (resume if paused).
+
+## [v0.1.10] - 2026-12-13
+
+### Changed
+- Default theme is now **Soft green (Linux)** instead of the bright terminal
+  green. Terminal green, Amber, Blue and Purple remain available in Settings.
+- Spectrum bars now reach higher (about 2.2x) with a middle profile and an
+  amber peak marker per bar that rises fast and falls slowly.
+
+## [v0.1.9] - 2026-12-13
+
+### Added
+- **Spectrum visualizer** — old-school bars in Now Playing (32) and on the home
+  strip (18), in the chosen theme colour, animating only while music plays.
+  tvOS has no audio tap for a true spectrum analysis, so the level is a calm
+  pulse synced to playback tempo; the audio route itself is untouched.
+
+## [v0.1.8] - 2026-12-13
+
+### Added
+- **Theme picker in Settings** — five palettes (Terminal green, Soft green,
+  Amber, Blue, Purple) with preview swatches. The whole app recolours live
+  and the choice is stored on the device.
+
+## [v0.1.7] - 2026-12-13
+
+### Fixed
+- Station logos did not show (music note instead, e.g. Radio 10 in Now Playing).
+  The code looked for the logo PNGs in a `stations` subfolder, but XcodeGen
+  flattens that folder into the bundle root. Lookup now happens without a subfolder.
+
+## [v0.1.6] - 2026-12-13
+
+### Added
+- **Artwork everywhere** — station logos for all ten radio stations in the list,
+  on the home strip and large in Now Playing; Jellyfin covers loaded with the
+  token header; local files show title/artist/album/cover from embedded metadata.
+  Artwork is also published to the system Now Playing info.
+
+## [v0.1.5] - 2026-12-13
+
+### Added
+- **Jellyfin settings screen** — enter server address, access token and API key
+  in the app; stored as JSON in UserDefaults on the Apple TV. Empty token headers
+  are no longer sent, and the Jellyfin list refreshes right after saving.
+
+## [v0.1.4] - 2026-12-13
+
+### Added
+- **App logo, icon and Top Shelf** — the Cliamp terminal window inside a TV
+  outline with antennas, in app green on black, as a layered imagestack following
+  the chiaki-tvos pattern. Generation scripts live in `scripts/`.
+- Fixed version field: the IPA now reports its real version instead of 1.0.
+
+## [v0.1.3] - 2026-12-13
+
+### Added
+- Radio list extended to ten stations from the Linux Cliamp Radio playlist;
+  all ten streams verified live.
+
+## [v0.1.2] - 2026-12-13
+
+### Fixed
+- Menu button in Now Playing returned home again (was an empty `onExitCommand`
+  without a tab binding).
+
+## [v0.1.1] - 2026-12-13
+
+### Added
+- Background audio (`UIBackgroundModes: audio`), `AVAudioSession` playback and
+  system Now Playing info. A `NU SPEELT` strip on home opens the controls, and
+  starting a track jumps straight there.
+
+## [v0.1.0] - 2026-12-13
+
+### Added
+- First terminal-style player for tvOS: Radio (fixed stream list), Local files
+  (Documents folder) and Jellyfin (own server), Siri Remote control, installed
+  on both Apple TVs via atvloadly.
