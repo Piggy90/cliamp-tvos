@@ -4,6 +4,13 @@ All notable changes to CliampTV are documented here. This file is the source for
 GitHub Release notes (same mechanism as Hobbithole Dashboard: the section for a
 version becomes the release body).
 
+## [Unreleased]
+
+### Added
+- iOS client `CliampMobile` (iPhone/iPad) with the Kleeamp design language,
+  sharing providers/player/themes with CliampTV via `Shared/`.
+- `LICENSE` (modified MIT, kleeamp form) and `CONTRIBUTING.md`.
+
 ## [v0.1.15] - 2026-12-13
 
 ### Added

@@ -15,7 +15,7 @@
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-000000?style=flat-square">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-5.0-F05138?style=flat-square">
   <img alt="Latest release" src="https://img.shields.io/github/v/release/Piggy90/cliamp-tvos?style=flat-square">
-  <img alt="License: personal project" src="https://img.shields.io/badge/license-personal%20project-lightgrey?style=flat-square">
+  <img alt="License: modified MIT (personal use)" src="https://img.shields.io/badge/license-modified%20MIT-lightgrey?style=flat-square">
 </p>
 
 ## Screenshots
@@ -103,5 +103,10 @@ GitHub Actions, signing and installing via atvloadly.
 
 ## License
 
-Personal project. The terminal feel follows Cliamp (MIT-like player on the laptop).
-Station logos belong to their respective broadcasters.
+Modified MIT (same form as kleeamp mobile): free to use, copy and modify for
+yourself; you may not distribute, sell or sublicense it. The maintainer is the
+only source of copies. See [LICENSE](LICENSE). Contributions are welcome via
+pull requests — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The terminal feel follows Cliamp. Station logos belong to their respective
+broadcasters.
