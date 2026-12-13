@@ -6,6 +6,25 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.5] - 2026-12-13
+
+### Fixed
+- Jellyfin tracks did not play (same bug on tvOS). The stream URL used
+  `/Audio/<id>/universal`, which on Jellyfin 12.x fails with HTTP 400
+  ("Guid can't be empty") when the request carries only an API key and
+  no logged-in user. The stream now uses
+  `/Items/<id>/Download?api_key=...`, which works with the API key alone
+  and supports byte ranges for AVPlayer.
+
+## [v0.1.18] - 2026-12-13
+
+### Fixed
+- Jellyfin tracks did not play (same bug as iOS). Stream URL switched
+  from `/Audio/<id>/universal` to `/Items/<id>/Download?api_key=...`;
+  the universal endpoint requires a logged-in user and rejects the
+  API-key-only requests AVPlayer makes (HTTP 400 on Jellyfin 12.x).
+
+
 ## [ios-v0.1.4] - 2026-12-13
 
 ### Fixed

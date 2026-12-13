@@ -177,12 +177,15 @@ enum Providers {
         struct Resp: Decodable { let Items: [JellyfinItem]? }
         let decoded = try JSONDecoder().decode(Resp.self, from: data)
         // AVPlayer kan geen Authorization-header zetten, dus het token moet
-        // in de URL zelf staan (api_key). Zonder token geeft Jellyfin de
-        // stream niet vrij: de speler lijkt te spelen, maar er komt geen geluid.
+        // in de URL zelf staan (api_key).
+        // LET OP: /Audio/<id>/universal crasht op Jellyfin 12.x met
+        // "Guid can't be empty" zodra de aanroep alleen een ApiKey heeft
+        // (geen ingelogde user). /Items/<id>/Download werkt met alleen
+        // api_key in de query en geeft ranges + origineel formaat terug.
         let urlToken = !token.isEmpty ? token : apiKey
         return (decoded.Items ?? []).map { item in
-            var sc = URLComponents(url: baseURL.appendingPathComponent("Audio")
-                .appendingPathComponent(item.Id).appendingPathComponent("universal"),
+            var sc = URLComponents(url: baseURL.appendingPathComponent("Items")
+                .appendingPathComponent(item.Id).appendingPathComponent("Download"),
                 resolvingAgainstBaseURL: false)!
             if !urlToken.isEmpty {
                 sc.queryItems = [URLQueryItem(name: "api_key", value: urlToken)]
