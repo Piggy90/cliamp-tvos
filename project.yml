@@ -71,6 +71,17 @@ targets:
         CFBundleName: Cliamp
         CFBundleShortVersionString: "0.1.17"
         CFBundleVersion: "1"
+        UILaunchStoryboardName: LaunchScreen
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIRequiresFullScreen: true
         UIBackgroundModes:
           - audio
         NSLocalNetworkUsageDescription: Cliamp verbindt met Jellyfin en radio op je thuisnetwerk.
