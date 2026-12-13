@@ -40,6 +40,9 @@ struct RootView: View {
             }
         }
         .onAppear { refreshLocal(); refreshJellyfin() }
+        .onReceive(NotificationCenter.default.publisher(for: .cliampOpenNowPlaying)) { _ in
+            tab = 3
+        }
         .onExitCommand {
             tab = tab == -1 ? -1 : -1
         }
@@ -75,4 +78,8 @@ struct RootView: View {
             }
         }
     }
+}
+
+extension Notification.Name {
+    static let cliampOpenNowPlaying = Notification.Name("cliampOpenNowPlaying")
 }

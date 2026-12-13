@@ -14,7 +14,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.0").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.1").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -30,7 +30,7 @@ struct HomeTerminalView: View {
 
             nowPlayingStrip(player: player)
 
-            Text("▸ pijltjes/rechts = kiezen · select = openen · menu = terug")
+            Text("▸ select = openen · tik op NU SPEELT = bediening · menu = terug · muziek speelt door op de achtergrond")
                 .font(Term.tiny).foregroundStyle(Term.faint)
             Text("└──────────────────────────────────────────────┘")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -75,6 +75,7 @@ struct nowPlayingStrip: View {
                         .font(Term.small).foregroundStyle(Term.dim)
                 }
                 .termPanel()
+                .onTapGesture { tab = 3 }
             } else {
                 Text("$ niets speelt nog — kies hierboven een bron")
                     .font(Term.small).foregroundStyle(Term.faint)
@@ -105,7 +106,10 @@ struct TrackListView: View {
             } else {
                 List {
                     ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
-                        Button { player.play(queue: tracks, at: i) } label: {
+                        Button {
+                            player.play(queue: tracks, at: i)
+                            NotificationCenter.default.post(name: .cliampOpenNowPlaying, object: nil)
+                        } label: {
                             HStack(spacing: 20) {
                                 Text(String(format: "%02d", i + 1)).font(Term.small).foregroundStyle(Term.faint)
                                 Image(systemName: track.source.symbool).foregroundStyle(Term.dim)
@@ -159,7 +163,7 @@ struct NowPlayingView: View {
                 }
                 progressBar
                 transportRow
-                Text("▸ select = play/pauze · ◀▶ = vorige/volgende · ↺ = herhaal · menu = terug")
+                Text("▸ select = play/pauze · ◀▶ = vorige/volgende · ↺ = herhaal · Home = muziek speelt door")
                     .font(Term.tiny).foregroundStyle(Term.faint)
             } else {
                 Text("$ niets speelt\n\nKies eerst een nummer bij Radio, Lokaal of Jellyfin.")

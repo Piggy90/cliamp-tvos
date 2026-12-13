@@ -32,6 +32,8 @@ targets:
       properties:
         CFBundleDisplayName: CliampTV
         CFBundleName: CliampTV
+        UIBackgroundModes:
+          - audio
         NSLocalNetworkUsageDescription: CliampTV verbindt met Jellyfin en radio op je thuisnetwerk.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -39,7 +41,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hobbithole.cliampTV
         PRODUCT_NAME: CliampTV
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "0.1.1"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: CliampTV/Info.plist
         GENERATE_INFOPLIST_FILE: NO

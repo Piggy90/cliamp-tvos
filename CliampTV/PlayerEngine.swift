@@ -1,5 +1,7 @@
 import Foundation
 import AVFoundation
+import MediaPlayer
+import UIKit
 
 // De speler zelf: wachtrij, vorige/volgende, shuffle/repeat, volume.
 // AVPlayer speelt http-streams (radio/Jellyfin) en lokale bestanden.
@@ -29,6 +31,19 @@ final class PlayerEngine: ObservableObject {
     var canGoPrevious: Bool { currentIndex >= 0 && progress > 3 }
 
     init() {
+        // Achtergrondaudio zoals elke radio/mediaspeler op Apple TV:
+        // playback-sessie + actieve sessie, idle timer uit tijdens spelen,
+        // en Now Playing-info voor het systeem (infobalk / andere schermen).
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [])
+            try session.setActive(true, options: [])
+        } catch {
+            // Geluid in de voorgrond werkt ook zonder; loggen volstaat.
+            print("CliampTV audiosessie: \(error.localizedDescription)")
+        }
+        UIApplication.shared.isIdleTimerDisabled = true
+        configureRemoteCommands()
         if let obs = timeObserver { player.removeTimeObserver(obs) }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { [weak self] _ in
             Task { @MainActor in
@@ -59,6 +74,7 @@ final class PlayerEngine: ObservableObject {
         progress = keepProgress ? progress : 0
         if autoplay { player.play(); isPlaying = true } else { isPlaying = false }
         observeItemEnd(item)
+        updateNowPlayingInfo()
     }
 
     private func observeItemEnd(_ item: AVPlayerItem) {
@@ -68,16 +84,62 @@ final class PlayerEngine: ObservableObject {
         }
     }
 
+// Siri Remote play/pauze en systeem-Now Playing overal in tvOS.
+    private func configureRemoteCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.resume() }
+            return .success
+        }
+        center.pauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.pause() }
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.togglePlayPause() }
+            return .success
+        }
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.next() }
+            return .success
+        }
+        center.previousTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.previous() }
+            return .success
+        }
+    }
+
+    func updateNowPlayingInfo() {
+        let center = MPNowPlayingInfoCenter.default()
+        guard let track = currentTrack else {
+            center.nowPlayingInfo = nil
+            center.playbackState = .stopped
+            return
+        }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: track.title,
+            MPMediaItemPropertyArtist: track.artist,
+            MPMediaItemPropertyAlbumTitle: track.album ?? track.source.rawValue,
+            MPMediaItemPropertyPlaybackDuration: duration > 0 ? duration : 0,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: progress,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+        ]
+        if let album = track.album { info[MPMediaItemPropertyAlbumTitle] = album }
+        center.nowPlayingInfo = info
+        center.playbackState = isPlaying ? .playing : .paused
+    }
+
     func togglePlayPause() {
         if player.timeControlStatus == .playing {
             player.pause(); isPlaying = false
         } else {
             player.play(); isPlaying = true
         }
+        updateNowPlayingInfo()
     }
 
-    func pause() { player.pause(); isPlaying = false }
-    func resume() { player.play(); isPlaying = true }
+    func pause() { player.pause(); isPlaying = false; updateNowPlayingInfo() }
+    func resume() { player.play(); isPlaying = true; updateNowPlayingInfo() }
 
     func next() {
         guard !queue.isEmpty else { return }
