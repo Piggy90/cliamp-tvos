@@ -4,7 +4,7 @@ import SwiftUI
 struct HomeTerminalView: View {
     @ObservedObject var player: PlayerEngine
     @Binding var tab: Int
-    @FocusState private var focus: Int
+    @FocusState private var focus: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 36) {
@@ -128,7 +128,6 @@ struct TrackListView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
             }
             Spacer()
         }
@@ -140,7 +139,7 @@ struct TrackListView: View {
 // ── Now-playing scherm: groot, rustig, terminal ─────────────────────────────
 struct NowPlayingView: View {
     @ObservedObject var player: PlayerEngine
-    @FocusState private var focus: Int
+    @FocusState private var focus: Int?
 
     var body: some View {
         VStack(spacing: 40) {

@@ -41,9 +41,10 @@ struct RadioStation: Identifiable, Hashable {
 }
 
 struct JellyfinItem: Decodable {
+    enum CodingKeys: String, CodingKey { case Id, Name, ItemType = "Type", Artists, Album, RunTimeTicks, ImageTags }
     let Id: String
     let Name: String
-    let Type: String?
+    let ItemType: String?
     let Artists: [String]?
     let Album: String?
     let RunTimeTicks: Int64?
