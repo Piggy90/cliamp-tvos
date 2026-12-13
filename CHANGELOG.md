@@ -6,10 +6,20 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [v0.1.16] - 2026-12-13
+
 ### Added
-- iOS client `CliampMobile` (iPhone/iPad) with the Kleeamp design language,
-  sharing providers/player/themes with CliampTV via `Shared/`.
-- `LICENSE` (modified MIT, kleeamp form) and `CONTRIBUTING.md`.
+- **iOS client `CliampMobile`** (iPhone/iPad, universal) as a second target in
+  this repo, following the Kleeamp design language: hairline rows instead of
+  cards, lowercase copy, mechanical keys that physically depress, a brick meter
+  visualizer with peak markers, and striped placeholder art. Screens: Radio
+  Browser (search, genre/country chips, paging), Radio favourites (the ten
+  stations), Jellyfin, Local files, Settings (themes + Jellyfin server/token)
+  and Now Playing with transport keys. Shared logic (providers, player, themes,
+  station logos) lives in `Shared/` and is used by both apps.
+- `LICENSE` in the kleeamp form (modified MIT: use and modify for yourself;
+  no distributing, selling or sublicensing) and `CONTRIBUTING.md` describing
+  how to build and contribute via pull requests.
 
 ## [v0.1.15] - 2026-12-13
 
