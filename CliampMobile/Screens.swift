@@ -271,6 +271,7 @@ struct MobileSettingsView: View {
     @StateObject private var thema = ThemeStore.shared
     @State private var server = JellyfinSettings.load().serverURL
     @State private var token = JellyfinSettings.load().accessToken
+    @State private var apiKey = JellyfinSettings.load().apiKey
     @State private var fout: String?
 
     var body: some View {
@@ -308,10 +309,12 @@ struct MobileSettingsView: View {
                     Text("jellyfin").font(Term.small).foregroundStyle(Term.dim)
                     veld(titel: "serveradres", tekst: $server)
                     veld(titel: "access-token", tekst: $token)
+                    veld(titel: "api-sleutel (x-emby-token)", tekst: $apiKey)
                     MechKey(titel: "bewaren en verversen", gevuld: true) { bewaar() }
                     MechKey(titel: "token wissen") {
                         JellyfinSettings.clear()
                         token = ""
+                        apiKey = ""
                         fout = nil
                         onSaved()
                     }
@@ -347,6 +350,7 @@ struct MobileSettingsView: View {
         var s = JellyfinSettings.load()
         s.serverURL = server.trimmingCharacters(in: .whitespacesAndNewlines)
         s.accessToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        s.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.serverURL.isEmpty else { fout = "vul een serveradres in"; return }
         s.save()
         fout = nil

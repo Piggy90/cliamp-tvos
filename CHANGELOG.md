@@ -11,6 +11,9 @@ version becomes the release body).
 ### Fixed
 - The mini-player floated too far above the tab bar. Reduced the bottom
   padding so it sits just above the tab bar (Jellyfin/Settings stay reachable).
+- The mobile Settings screen had no field for the Jellyfin API key
+  (X-Emby-Token). Added the api-sleutel field; saving now persists server,
+  access token and API key together, and clearing removes both tokens.
 
 ## [v0.1.17] - 2026-12-13
 
