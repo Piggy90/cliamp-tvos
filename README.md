@@ -8,10 +8,11 @@ XcodeGen-project, ongetekende IPA uit GitHub Actions, installeren/tekenen met at
 
 ## Bronnen (v0.1.0)
 
-- **Radio** — vaste lijst live streams (NPO, Sky, Classic FM, BBC 6, Lofi Girl).
+- **Radio** — tien vaste stations met logo (Radio 10, Qmusic, Veronica, NPO Radio 2,
+  Sublime, Sky Radio, NPO 3FM, NPO Radio 5, Classic FM, Nightride FM).
 - **Lokaal** — audiobestanden in de app-map op de Apple TV.
-- **Jellyfin** — eigen server op het thuisnetwerk (standaard `192.168.1.135:8096`).
-  Token invoeren volgt in een instellingenscherm; zonder token toont de app een melding.
+- **Jellyfin** — eigen server op het thuisnetwerk. Serveradres en token vul je in
+  via Instellingen in de app; ze blijven alleen op de Apple TV bewaard.
 
 ## Bediening
 

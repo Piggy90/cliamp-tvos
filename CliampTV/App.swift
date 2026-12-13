@@ -57,7 +57,7 @@ struct RootView: View {
 
     private var jellyfinScreen: some View {
         VStack(alignment: .leading, spacing: 20) {
-            TrackListView(player: player, tab: $tab, title: "$ jellyfin", prompt: "192.168.1.135:8096",
+            TrackListView(player: player, tab: $tab, title: "$ jellyfin", prompt: "jellyfin-server",
                           tracks: $jellyTracks)
             if let err = jellyError {
                 Text("! \(err) — open Instellingen (tab of knop hierboven) om server en token in te vullen.")

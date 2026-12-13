@@ -62,7 +62,7 @@ struct JellyfinItem: Decodable {
 // Opslag van de Jellyfin-instellingen (server + token blijven lokaal op de Apple TV).
 // Bewaard als JSON in UserDefaults; het token komt nooit uit de code of een log.
 struct JellyfinSettings: Codable, Equatable {
-    var serverURL: String = "http://192.168.1.135:8096"
+    var serverURL: String = "http://localhost:8096"
     var apiKey: String = ""
     var userId: String = ""
     var accessToken: String = ""

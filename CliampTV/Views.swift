@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.13").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.14").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -293,7 +293,7 @@ struct JellyfinSettingsView: View {
             themakeuze
 
             veld(titel: "serveradres", tekst: $server, focusTag: 5,
-                 hint: "bijv. http://192.168.1.135:8096")
+                 hint: "bijv. http://192.168.1.100:8096 (adres van je eigen Jellyfin-server)")
             veld(titel: "access-token (Bearer)", tekst: $token, focusTag: 6,
                  hint: "uit Jellyfin: Dashboard, API-sleutels, of je login-token")
             veld(titel: "apiKey (X-Emby-Token)", tekst: $apiKey, focusTag: 7,
