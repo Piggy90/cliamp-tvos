@@ -30,6 +30,9 @@
 - **Radio** — ten built-in live stations (Radio 10, Qmusic, Radio Veronica,
   NPO Radio 2, Sublime, Sky Radio, NPO 3FM, NPO Radio 5, Classic FM, Nightride FM),
   each with its own logo in the list and in Now Playing.
+- **Radio Browser** — search and browse roughly 68,000 stations from
+  [radio-browser.info](https://www.radio-browser.info) by name, genre tag or
+  country, with favicons as artwork.
 - **Jellyfin** — your own music server. Enter server address and token in the app
   (Settings); they stay only on the Apple TV. Album art is loaded from the album
   image, with the track cover as fallback.
@@ -52,6 +55,7 @@
 | --- | --- |
 | Arrows | Move focus |
 | Select | Open / play-pause |
+| Menu (in Radio Browser) | Back to home |
 | Menu | Back to home (from lists, Now Playing and Settings) |
 | Play/Pause | Play / pause, also while browsing |
 
