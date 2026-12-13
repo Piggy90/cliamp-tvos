@@ -3,7 +3,9 @@
 #
 # Triggers:
 # - workflow_dispatch: handmatig een proef-IPA (artefact, geen release).
-# - tag v*: volledige release met IPA als bijlage (atvloadly URL-installatie).
+# - tag v*: volledige tv-release met IPA. De iOS-app heeft een eigen
+#   workflow (ios.yml) met ios-v*-tags; versies van tv en mobiel lopen
+#   bewust los van elkaar (zie project.yml per target).
 # Pushes naar main bouwen bewust niet: dat spaart runner-minuten en voorkomt
 # mail bij elke commit. De versie in de IPA komt uit project.yml
 # (CFBundleShortVersionString); bij een tag controleert de workflow dat de
@@ -79,27 +81,6 @@ jobs:
           name: CliampTV
           path: build/CliampTV.ipa
 
-      - name: Bouwen voor iOS (CliampMobile, ongetekend)
-        run: |
-          set -o pipefail
-          xcodebuild -project CliampTV.xcodeproj -target CliampMobile \
-            -configuration Release -sdk iphoneos \
-            CONFIGURATION_BUILD_DIR="$PWD/build/ios" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build > build-ios.log 2>&1 || { grep -E "error:" build-ios.log | sort -u | head -n 60; exit 1; }
-          test -x build/ios/Cliamp.app/Cliamp
-          mkdir -p build/ipa-ios/Payload
-          cp -R build/ios/Cliamp.app build/ipa-ios/Payload/
-          (cd build/ipa-ios && zip -qry ../CliampMobile.ipa Payload)
-          ls -l build/CliampMobile.ipa
-          test -f build/ios/Cliamp.app/Assets.car
-          echo "mobiele inhoud gecontroleerd: Assets.car aanwezig"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CliampMobile
-          path: build/CliampMobile.ipa
-
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -131,7 +112,7 @@ jobs:
           } > "$notes_file"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME (tvOS)" --notes-file "$notes_file"
-            gh release upload "$GITHUB_REF_NAME" build/CliampTV.ipa build/CliampMobile.ipa --clobber
+            gh release upload "$GITHUB_REF_NAME" build/CliampTV.ipa --clobber
           else
-            gh release create "$GITHUB_REF_NAME" build/CliampTV.ipa build/CliampMobile.ipa --title "$GITHUB_REF_NAME (tvOS)" --notes-file "$notes_file" --verify-tag
+            gh release create "$GITHUB_REF_NAME" build/CliampTV.ipa --title "$GITHUB_REF_NAME (tvOS)" --notes-file "$notes_file" --verify-tag
           fi

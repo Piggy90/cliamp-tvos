@@ -9,12 +9,27 @@ version becomes the release body).
 ## [v0.1.17] - 2026-12-13
 
 ### Fixed
-- **Mobile app scaled like an old iPhone** — CliampMobile shipped without a
-  launch storyboard and without supported orientations, so iOS ran it in
-  compatibility mode at iPhone 5 size. The build now includes a valid
-  `LaunchScreen.storyboard`, portrait/landscape orientations (all four on
+- No tvOS changes in this release; the build only carried the CliampMobile
+  scaling fix (see [ios-v0.1.1]). The split into per-app releases starts here:
+  tv releases use `v*` tags, iOS releases use `ios-v*` tags.
+
+## [ios-v0.1.1] - 2026-12-13
+
+### Fixed
+- **Mobile app scaled like an old iPhone** — the 0.1.16 install shipped without
+  a launch storyboard and without supported orientations, so iOS ran it in
+  compatibility mode at iPhone 5 size. 0.1.1 includes a valid launch
+  storyboard (Xcode template), portrait/landscape orientations (all four on
   iPad) and full-screen, so it fills modern iPhone and iPad screens.
-  Found by viewing the app on a real device after the 0.1.16 install.
+
+## [ios-v0.1.0] - 2026-12-13
+
+### Added
+- First iOS release: CliampMobile for iPhone/iPad in the Kleeamp design
+  language (hairline rows, mechanical keys, brick-meter visualizer),
+  sharing providers/player/themes with CliampTV via `Shared/`.
+- Note: 0.1.0 was published inside the combined v0.1.16/v0.1.17 releases;
+  from here on iOS releases use their own `ios-v*` tags and versions.
 
 ## [v0.1.16] - 2026-12-13
 

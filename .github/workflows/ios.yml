@@ -1,0 +1,106 @@
+# Bouwt CliampMobile (iOS) ongetekend. Los van de tvOS-workflow:
+# eigen tags (ios-v*), eigen versieveld in project.yml (mobiel target),
+# eigen CHANGELOG-sectie (## [ios-vX.Y.Z]).
+# ESign/atvloadly tekenen en installeren met een gratis Apple ID.
+name: iOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["ios-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gereedschap (XcodeGen gepind)
+        run: |
+          brew install xcodegen@2.49.1 || brew install xcodegen
+          xcodegen --version
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Versiecontrole (tag tegen mobiel target in project.yml)
+        run: |
+          versie=$(grep -E 'CFBundleShortVersionString:' project.yml | tail -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "mobiel-versie uit project.yml: $versie"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME#ios-v}"
+            if [ "$tag" != "$versie" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME (versie $tag) wijkt af van het mobiele target in project.yml ($versie)."
+              exit 1
+            fi
+            echo "tag en mobiel-versie komen overeen: $versie"
+          fi
+
+      - name: Xcode-project genereren
+        run: xcodegen generate
+
+      - name: Bouwen voor iOS (zonder handtekening)
+        run: |
+          set -o pipefail
+          xcodebuild -project CliampTV.xcodeproj -target CliampMobile \
+            -configuration Release -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$PWD/build/ios" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build-ios.log 2>&1 || { grep -E "error:" build-ios.log | sort -u | head -n 60; exit 1; }
+          test -x build/ios/Cliamp.app/Cliamp
+
+      - name: IPA maken en inhoud controleren
+        run: |
+          mkdir -p build/ipa-ios/Payload
+          cp -R build/ios/Cliamp.app build/ipa-ios/Payload/
+          (cd build/ipa-ios && zip -qry ../CliampMobile.ipa Payload)
+          ls -l build/CliampMobile.ipa
+          # Icoon in Assets.car, launchescherm en orientaties (les 0.1.17:
+          # zonder launch-storyboard schaalt iOS naar iPhone-5-formaat).
+          test -f build/ios/Cliamp.app/Assets.car
+          test -d build/ios/Cliamp.app/LaunchScreen.storyboardc || { echo "::error::LaunchScreen.storyboardc ontbreekt (schaalprobleem)"; exit 1; }
+          plutil -extract UISupportedInterfaceOrientations xml1 -o - build/ios/Cliamp.app/Info.plist | grep -q Portrait || { echo "::error::orientaties ontbreken in Info.plist (schaalprobleem)"; exit 1; }
+          echo "inhoud gecontroleerd: Assets.car + launchescherm + orientaties"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CliampMobile
+          path: build/CliampMobile.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log-ios
+          path: build-ios.log
+
+      - name: Release (notes uit CHANGELOG.md, sectie per app)
+        if: startsWith(github.ref, 'refs/tags/ios-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver="${GITHUB_REF_NAME#ios-v}"
+          notes_file=$(mktemp)
+          notes=$(awk -v ver="$ver" '
+            BEGIN { grab=0 }
+            $0 ~ "^## \\[ios-v" ver "\\]" { grab=1; next }
+            grab && $0 ~ /^## \[/ { exit }
+            grab { print }
+          ' CHANGELOG.md | sed -e 's/[[:space:]]*$//' | sed -e '/./,$!d' || true)
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            echo "::error::Geen CHANGELOG.md-sectie gevonden voor $GITHUB_REF_NAME. Voeg eerst een kop ## [$GITHUB_REF_NAME] toe aan CHANGELOG.md."
+            exit 1
+          fi
+          {
+            printf 'Cliamp (iOS) **%s**\n\n' "$GITHUB_REF_NAME"
+            printf '%s\n' "$notes"
+            printf '\n---\n**Install** — unsigned IPA for iPhone/iPad (iOS 17+). Sideload with ESign or atvloadly, which signs it with your Apple ID.\n'
+          } > "$notes_file"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME (iOS)" --notes-file "$notes_file"
+            gh release upload "$GITHUB_REF_NAME" build/CliampMobile.ipa --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" build/CliampMobile.ipa --title "$GITHUB_REF_NAME (iOS)" --notes-file "$notes_file" --verify-tag
+          fi

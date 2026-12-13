@@ -103,7 +103,9 @@ A tag `v*` publishes a release; the tag version must match
 - `CliampTV/stations/` — station logo PNGs bundled with the app.
 - `CliampTV/Assets.xcassets/` — layered app icon and Top Shelf images.
 - `scripts/` — logo generation scripts (`make-logo.py`, `make-assets.py`).
-- `.github/workflows/tvos.yml` — CI build and release.
+- `.github/workflows/tvos.yml` — CI build/release for CliampTV (`v*` tags).
+- `.github/workflows/ios.yml` — CI build/release for CliampMobile (`ios-v*` tags).
+  App versions are independent per target in `project.yml`.
 - `CHANGELOG.md` — release notes per version; the matching section becomes the GitHub Release body.
 
 Built following the chiaki-tvos pattern: XcodeGen project, unsigned IPA from
