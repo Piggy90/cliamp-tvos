@@ -23,7 +23,7 @@ final class PlayerEngine: ObservableObject {
     /// Bitrate/codec van de huidige stream, uit ICY-headers of de
     /// Radio Browser-lijst. Voor de `128 kbps · mp3 · live`-regel.
     @Published var streamInfo: StreamInfo?
-    private var icyTask: Task<Void, Never>?
+    private var icyTask: Task<Void, any Error>?
 
     enum RepeatMode: String { case off, all, one }
 
@@ -157,6 +157,7 @@ final class PlayerEngine: ObservableObject {
                   let metaLen = Int(metaint), metaLen > 0 else { return }
             var teller = 0
             var buffer = Data()
+            do {
             for try await byte in bytes {
                 if Task.isCancelled { break }
                 buffer.append(byte)
@@ -185,6 +186,7 @@ final class PlayerEngine: ObservableObject {
                     }
                 }
             }
+            } catch { /* stream gestopt of taak geannuleerd */ }
         }
     }
 
