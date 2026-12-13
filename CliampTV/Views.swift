@@ -14,7 +14,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.1").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.2").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -144,6 +144,7 @@ struct TrackListView: View {
 // ── Now-playing scherm: groot, rustig, terminal ─────────────────────────────
 struct NowPlayingView: View {
     @ObservedObject var player: PlayerEngine
+    @Binding var tab: Int
     @FocusState private var focus: Int?
 
     var body: some View {
@@ -175,7 +176,7 @@ struct NowPlayingView: View {
         }
         .padding(72)
         .background(Term.bg)
-        .onExitCommand { }
+        .onExitCommand { tab = -1 }
     }
 
     @ViewBuilder private func artwork(_ t: Track) -> some View {

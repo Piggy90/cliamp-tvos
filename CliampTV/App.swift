@@ -33,7 +33,7 @@ struct RootView: View {
                 case 2:
                     jellyfinScreen
                 case 3:
-                    NowPlayingView(player: player)
+                    NowPlayingView(player: player, tab: $tab)
                 default:
                     HomeTerminalView(player: player, tab: $tab)
                 }
@@ -44,7 +44,9 @@ struct RootView: View {
             tab = 3
         }
         .onExitCommand {
-            tab = tab == -1 ? -1 : -1
+            // Menuknop: altijd terug naar de prompt, ook als een kindscherm
+            // de knop al heeft opgevangen. Thuis blijven is dan een no-op.
+            tab = -1
         }
         // Siri Remote: klik op de touchring rechts/links = volgend/vorige via Now Playing-knoppen is genoeg voor v1.
     }
