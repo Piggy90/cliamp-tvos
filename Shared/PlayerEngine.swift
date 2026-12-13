@@ -136,11 +136,9 @@ final class PlayerEngine: ObservableObject {
             var req = URLRequest(url: url)
             req.setValue("1", forHTTPHeaderField: "Icy-Metadata")
             req.timeoutInterval = 20
-            let bytesTuple: (URLSession.AsyncBytes, URLResponse)
-            do {
-                bytesTuple = try await URLSession.shared.bytes(for: req)
-            } catch { return }
-            let (bytes, resp) = bytesTuple
+            // bytes(for:) geeft (AsyncSequence<UInt8>, URLResponse) terug.
+            let uitkomst = try? await URLSession.shared.bytes(for: req)
+            guard let (bytes, resp) = uitkomst else { return }
             guard let http = resp as? HTTPURLResponse else { return }
             await MainActor.run { [weak self] in
                 guard let self, self.currentTrack?.id == trackId else { return }
