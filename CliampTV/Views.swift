@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // ── Beginscherm in terminalstijl ─────────────────────────────────────────────
 struct HomeTerminalView: View {
@@ -14,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.5").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.6").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -68,6 +69,9 @@ struct nowPlayingStrip: View {
         Group {
             if let t = player.currentTrack {
                 HStack(spacing: 24) {
+                    TrackThumb(track: t)
+                        .frame(width: 80, height: 80)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
                     Text(player.isPlaying ? "▶" : "❚❚").font(.system(size: 34, design: .monospaced)).foregroundStyle(Term.green)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(t.title).font(.system(size: 28, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
@@ -115,7 +119,9 @@ struct TrackListView: View {
                         } label: {
                             HStack(spacing: 20) {
                                 Text(String(format: "%02d", i + 1)).font(Term.small).foregroundStyle(Term.faint)
-                                Image(systemName: track.source.symbool).foregroundStyle(Term.dim)
+                                TrackThumb(track: track)
+                                    .frame(width: 64, height: 64)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
                                 Text(track.title).font(Term.font).foregroundStyle(.white)
                                 Text(track.artist).font(Term.small).foregroundStyle(Term.dim)
                                 Spacer()
@@ -186,14 +192,14 @@ struct NowPlayingView: View {
             RoundedRectangle(cornerRadius: 16).fill(Term.panel)
                 .frame(width: 320, height: 320)
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Term.green, lineWidth: 2))
-            if let url = t.artworkURL {
-                AsyncImage(url: url) { img in
-                    img.resizable().scaledToFill()
-                } placeholder: {
-                    Text("♫").font(.system(size: 110)).foregroundStyle(Term.green)
-                }
-                .frame(width: 320, height: 320)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+            if let data = t.embeddedArtwork, let ui = UIImage(data: data) {
+                Image(uiImage: ui).resizable().scaledToFill()
+                    .frame(width: 320, height: 320)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+            } else if let url = t.artworkURL {
+                ArtworkImage(url: url, token: t.artworkToken)
+                    .frame(width: 320, height: 320)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
             } else {
                 Text("♫").font(.system(size: 110)).foregroundStyle(Term.green)
             }
@@ -345,5 +351,55 @@ struct JellyfinSettingsView: View {
         token = ""; apiKey = ""
         melding = "! opgeslagen server en token gewist"
         onSaved()
+    }
+}
+
+
+// ── Artwork: lijstthumbnail en Now Playing-cover (URL of ingesloten data) ────
+struct ArtworkImage: View {
+    var url: URL
+    var token: String?
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                Text("♫").font(.system(size: 44)).foregroundStyle(Term.green)
+            }
+        }
+        .task { await laad() }
+    }
+
+    private func laad() async {
+        var req = URLRequest(url: url)
+        if let token, !token.isEmpty {
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            req.setValue(token, forHTTPHeaderField: "X-Emby-Token")
+        }
+        if let (data, _) = try? await URLSession.shared.data(for: req) {
+            await MainActor.run { image = UIImage(data: data) }
+        }
+    }
+}
+
+struct TrackThumb: View {
+    var track: Track
+
+    var body: some View {
+        Group {
+            if let data = track.embeddedArtwork, let ui = UIImage(data: data) {
+                Image(uiImage: ui).resizable().scaledToFill()
+            } else if let url = track.artworkURL {
+                ArtworkImage(url: url, token: track.artworkToken)
+            } else {
+                ZStack {
+                    Term.panel
+                    Image(systemName: track.source.symbool)
+                        .font(.system(size: 28)).foregroundStyle(Term.dim)
+                }
+            }
+        }
     }
 }

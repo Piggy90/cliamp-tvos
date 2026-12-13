@@ -126,6 +126,26 @@ final class PlayerEngine: ObservableObject {
         ]
         if let album = track.album { info[MPMediaItemPropertyAlbumTitle] = album }
         center.nowPlayingInfo = info
+        // Artwork apart zetten: laden is asynchroon, de info hierboven blijft direct.
+        if let art = track.embeddedArtwork, let ui = UIImage(data: art) {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: ui.size) { _ in ui }
+            center.nowPlayingInfo = info
+        } else if let url = track.artworkURL {
+            Task { [weak self] in
+                guard let self else { return }
+                var req = URLRequest(url: url)
+                if let tok = track.artworkToken, !tok.isEmpty {
+                    req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+                    req.setValue(tok, forHTTPHeaderField: "X-Emby-Token")
+                }
+                if let (data, _) = try? await URLSession.shared.data(for: req),
+                   let ui = UIImage(data: data), self.currentTrack?.id == track.id {
+                    var info2 = center.nowPlayingInfo ?? [:]
+                    info2[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: ui.size) { _ in ui }
+                    center.nowPlayingInfo = info2
+                }
+            }
+        }
         center.playbackState = isPlaying ? .playing : .paused
     }
 

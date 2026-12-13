@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 // Bronnen: Radio (vaste lijst + eigen URL), Lokaal (bestanden in de app-map),
@@ -9,17 +10,22 @@ enum Providers {
     // daarna bewezen werkende aanvullingen. Sky-NSK538H gaf 404; SKYRADIO werkt.
     // BBC6 en de oude lofi-URL gaven HTML i.p.v. audio en zijn vervangen door Nightride FM.
     static let defaultStations: [RadioStation] = [
-        RadioStation(id: "radio10", name: "Radio 10", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO10.mp3", genre: "Pop"),
-        RadioStation(id: "qmusic", name: "Qmusic", url: "https://stream.qmusic.nl/qmusic/mp3", genre: "Pop"),
-        RadioStation(id: "veronica", name: "Radio Veronica", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/VERONICA.mp3", genre: "Pop"),
-        RadioStation(id: "radio2", name: "NPO Radio 2", url: "https://icecast.omroep.nl/radio2-bb-mp3", genre: "Pop"),
-        RadioStation(id: "sublime", name: "Sublime", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/SUBLIME.mp3", genre: "Jazz"),
-        RadioStation(id: "sky", name: "Sky Radio", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/SKYRADIO.mp3", genre: "Pop"),
-        RadioStation(id: "3fm", name: "NPO 3FM", url: "https://icecast.omroep.nl/3fm-sb-mp3", genre: "Pop"),
-        RadioStation(id: "radio5", name: "NPO Radio 5", url: "https://icecast.omroep.nl/radio5-sb-mp3", genre: "Klassiek"),
-        RadioStation(id: "classic-fm", name: "Classic FM", url: "https://media-ssl.musicradio.com/ClassicFM", genre: "Klassiek"),
-        RadioStation(id: "nightride", name: "Nightride FM", url: "https://stream.nightride.fm/nightride.mp3", genre: "Chill"),
+        RadioStation(id: "radio10", name: "Radio 10", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO10.mp3", genre: "Pop", logoURL: logo("radio10")),
+        RadioStation(id: "qmusic", name: "Qmusic", url: "https://stream.qmusic.nl/qmusic/mp3", genre: "Pop", logoURL: logo("qmusic")),
+        RadioStation(id: "veronica", name: "Radio Veronica", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/VERONICA.mp3", genre: "Pop", logoURL: logo("veronica")),
+        RadioStation(id: "radio2", name: "NPO Radio 2", url: "https://icecast.omroep.nl/radio2-bb-mp3", genre: "Pop", logoURL: logo("radio2")),
+        RadioStation(id: "sublime", name: "Sublime", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/SUBLIME.mp3", genre: "Jazz", logoURL: logo("sublime")),
+        RadioStation(id: "sky", name: "Sky Radio", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/SKYRADIO.mp3", genre: "Pop", logoURL: logo("sky")),
+        RadioStation(id: "3fm", name: "NPO 3FM", url: "https://icecast.omroep.nl/3fm-sb-mp3", genre: "Pop", logoURL: logo("3fm")),
+        RadioStation(id: "radio5", name: "NPO Radio 5", url: "https://icecast.omroep.nl/radio5-sb-mp3", genre: "Klassiek", logoURL: logo("radio5")),
+        RadioStation(id: "classic-fm", name: "Classic FM", url: "https://media-ssl.musicradio.com/ClassicFM", genre: "Klassiek", logoURL: logo("classic-fm")),
+        RadioStation(id: "nightride", name: "Nightride FM", url: "https://stream.nightride.fm/nightride.mp3", genre: "Chill", logoURL: logo("nightride")),
     ]
+
+    // Stationslogo's staan als afbeeldingen in de app-bundel (Assets.xcassets, Set "stations").
+    private static func logo(_ naam: String) -> URL? {
+        Bundle.main.url(forResource: naam, withExtension: "png", subdirectory: "stations")
+    }
 
     // MARK: - Lokaal
     // Muziekbestanden die in de app-map staan (via Files op de Apple TV, of later via delen).
@@ -31,11 +37,39 @@ enum Providers {
             .filter { exts.contains($0.pathExtension.lowercased()) }
             .sorted { $0.lastPathComponent.localizedCompare($1.lastPathComponent) == .orderedAscending }
             .map { url in
-                Track(id: "local-" + url.lastPathComponent,
-                      title: url.deletingPathExtension().lastPathComponent,
-                      artist: "Lokaal bestand", album: nil, duration: nil,
-                      streamURL: url, artworkURL: nil, source: .lokaal)
+                let meta = embeddedMetadata(of: url)
+                return Track(id: "local-" + url.lastPathComponent,
+                             title: meta.titel ?? url.deletingPathExtension().lastPathComponent,
+                             artist: meta.artiest ?? "Lokaal bestand",
+                             album: meta.album, duration: nil,
+                             streamURL: url, artworkURL: nil, artworkToken: nil,
+                             source: .lokaal, embeddedArtwork: meta.artwork)
             }
+    }
+
+
+    struct EmbeddedMeta { var titel: String?; var artiest: String?; var album: String?; var artwork: Data? }
+
+    /// ID3/embedded metadata van een lokaal bestand (titel, artiest, album, cover).
+    static func embeddedMetadata(of url: URL) -> EmbeddedMeta {
+        let asset = AVURLAsset(url: url)
+        let keys = [AVMetadataKeyID3MetadataKeyTitle, AVMetadataKeyID3MetadataKeyArtist,
+                    AVMetadataKeyID3MetadataKeyAlbumName]
+        _ = asset.loadValues(forKeys: ["metadata"])
+        var meta = EmbeddedMeta(titel: nil, artiest: nil, album: nil, artwork: nil)
+        for item in asset.metadata {
+            guard let value = item.value as? String else { continue }
+            switch item.commonKey {
+            case .commonKeyTitle: meta.titel = value
+            case .commonKeyArtist: meta.artiest = value
+            case .commonKeyAlbumName: meta.album = value
+            default: break
+            }
+        }
+        if let art = asset.metadata.first(where: { $0.commonKey == .commonKeyArtwork }) {
+            meta.artwork = art.dataValue
+        }
+        return meta
     }
 
     static func documentsDirectory() -> URL {
@@ -79,11 +113,13 @@ enum Providers {
                 artwork = baseURL.appendingPathComponent("Items").appendingPathComponent(item.Id)
                     .appendingPathComponent("Images").appendingPathComponent("Primary")
             }
+            let coverToken = !token.isEmpty ? token : (!apiKey.isEmpty ? apiKey : nil)
             return Track(id: "jellyfin-" + item.Id, title: item.Name,
                          artist: (item.Artists ?? []).joined(separator: ", "),
                          album: item.Album,
                          duration: item.RunTimeTicks.map { Double($0) / 10_000_000 },
-                         streamURL: stream, artworkURL: artwork, source: .jellyfin)
+                         streamURL: stream, artworkURL: artwork,
+                         artworkToken: coverToken, source: .jellyfin)
         }
     }
 

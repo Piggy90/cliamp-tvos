@@ -10,7 +10,12 @@ struct Track: Identifiable, Hashable {
     var duration: TimeInterval?
     var streamURL: URL
     var artworkURL: URL?
+    /// Alleen voor Jellyfin-covers: het token waarmee de afbeelding geladen wordt.
+    /// Staat nooit in de URL zelf en wordt nooit gelogd.
+    var artworkToken: String?
     var source: Source
+    /// Alleen voor lokale bestanden: de cover die in het bestand zelf zit.
+    var embeddedArtwork: Data? = nil
 
     enum Source: String {
         case radio = "Radio"
@@ -32,11 +37,13 @@ struct RadioStation: Identifiable, Hashable {
     var name: String
     var url: String
     var genre: String?
+    /// Stationslogo voor lijst en Now Playing (favicon bij de zender zelf).
+    var logoURL: URL?
 
     var track: Track {
         Track(id: "radio-" + id, title: name, artist: genre ?? "Radio",
               album: nil, duration: nil, streamURL: URL(string: url)!,
-              artworkURL: nil, source: .radio)
+              artworkURL: logoURL, artworkToken: nil, source: .radio)
     }
 }
 
