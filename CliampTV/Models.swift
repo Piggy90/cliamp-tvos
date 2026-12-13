@@ -52,9 +52,33 @@ struct JellyfinItem: Decodable {
 }
 
 // Opslag van de Jellyfin-instellingen (server + token blijven lokaal op de Apple TV).
+// Bewaard als JSON in UserDefaults; het token komt nooit uit de code of een log.
 struct JellyfinSettings: Codable, Equatable {
     var serverURL: String = "http://192.168.1.135:8096"
     var apiKey: String = ""
     var userId: String = ""
     var accessToken: String = ""
+
+    var hasToken: Bool {
+        !accessToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private static let key = "cliampTV.jellyfinSettings"
+
+    static func load() -> JellyfinSettings {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let s = try? JSONDecoder().decode(JellyfinSettings.self, from: data)
+        else { return JellyfinSettings() }
+        return s
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        UserDefaults.standard.set(data, forKey: Self.key)
+    }
+
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
 }

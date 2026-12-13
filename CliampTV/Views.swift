@@ -14,7 +14,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.3").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.5").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -26,6 +26,8 @@ struct HomeTerminalView: View {
                          sub: "bestanden op de Apple TV", focusedTag: 1, selectedTab: 1)
                 menuCard(icon: "play.rectangle.on.rectangle", title: "JELLYFIN",
                          sub: "je muziekserver op het lab", focusedTag: 2, selectedTab: 2)
+                menuCard(icon: "gearshape", title: "INSTELLINGEN",
+                         sub: "server + token voor Jellyfin", focusedTag: 4, selectedTab: 4)
             }
 
             nowPlayingStrip(player: player, tab: $tab)
@@ -246,5 +248,102 @@ struct NowPlayingView: View {
         }
         .buttonStyle(.plain)
         .focused($focus, equals: tag)
+    }
+}
+
+// ── Instellingen: Jellyfin-server + token (opslag in UserDefaults) ───────────
+struct JellyfinSettingsView: View {
+    @Binding var tab: Int
+    var onSaved: () -> Void
+    @FocusState private var focus: Int?
+    @State private var server = JellyfinSettings.load().serverURL
+    @State private var token = JellyfinSettings.load().accessToken
+    @State private var apiKey = JellyfinSettings.load().apiKey
+    @State private var melding: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 36) {
+            HStack {
+                Text("$ instellingen").font(.system(size: 36, weight: .bold, design: .monospaced)).foregroundStyle(Term.green)
+                Spacer()
+                Text("jellyfin · server + token").font(Term.small).foregroundStyle(Term.dim)
+            }
+
+            veld(titel: "serveradres", tekst: $server, focusTag: 0,
+                 hint: "bijv. http://192.168.1.135:8096")
+            veld(titel: "access-token (Bearer)", tekst: $token, focusTag: 1,
+                 hint: "uit Jellyfin: Dashboard, API-sleutels, of je login-token")
+            veld(titel: "apiKey (X-Emby-Token)", tekst: $apiKey, focusTag: 2,
+                 hint: "leeg laten als je een access-token gebruikt")
+
+            HStack(spacing: 36) {
+                actieknop(tag: 3, titel: "BEWAREN EN VERVERSEN") { bewaar() }
+                actieknop(tag: 4, titel: "token wissen") { wis() }
+            }
+
+            if let melding {
+                Text(melding).font(Term.small).foregroundStyle(Term.amber)
+            }
+
+            Text("select = bewerken/invoeren · menu = terug naar home · het token blijft alleen op deze Apple TV")
+                .font(Term.tiny).foregroundStyle(Term.faint)
+            Spacer()
+        }
+        .padding(72)
+        .background(Term.bg)
+        .onExitCommand { tab = -1 }
+    }
+
+    private func veld(titel: String, tekst: Binding<String>, focusTag: Int, hint: String) -> some View {
+        let actief = (focus == focusTag)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(titel).font(Term.small).foregroundStyle(Term.dim)
+            TextField("", text: tekst)
+                .font(Term.font)
+                .foregroundStyle(.white)
+                .focused($focus, equals: focusTag)
+                .padding(18)
+                .background(Term.panel)
+                .overlay(RoundedRectangle(cornerRadius: 12)
+                    .stroke(actief ? Term.green : Term.faint, lineWidth: actief ? 3 : 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            Text(hint).font(Term.tiny).foregroundStyle(Term.faint)
+        }
+    }
+
+    private func actieknop(tag: Int, titel: String, actie: @escaping () -> Void) -> some View {
+        let actief = (focus == tag)
+        return Button(action: actie) {
+            Text(titel).font(Term.font)
+                .foregroundStyle(actief ? .black : Term.green)
+                .padding(.horizontal, 36).padding(.vertical, 20)
+                .background(actief ? Term.green : Term.panel)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Term.faint, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .focused($focus, equals: tag)
+    }
+
+    private func bewaar() {
+        var s = JellyfinSettings.load()
+        s.serverURL = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        s.accessToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        s.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.serverURL.isEmpty else {
+            melding = "! vul een serveradres in"
+            return
+        }
+        s.save()
+        melding = "bewaard \u2014 Jellyfin wordt ververst"
+        onSaved()
+    }
+
+    private func wis() {
+        JellyfinSettings.clear()
+        server = JellyfinSettings().serverURL
+        token = ""; apiKey = ""
+        melding = "! opgeslagen server en token gewist"
+        onSaved()
     }
 }

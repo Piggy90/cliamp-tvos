@@ -58,8 +58,14 @@ enum Providers {
         if !search.isEmpty { items.append(URLQueryItem(name: "SearchTerm", value: search)) }
         comps.queryItems = items
         var req = URLRequest(url: comps.url!)
-        req.setValue("Bearer \(settings.accessToken)", forHTTPHeaderField: "Authorization")
-        req.setValue(settings.apiKey, forHTTPHeaderField: "X-Emby-Token")
+        let token = settings.accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let apiKey = settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !token.isEmpty {
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        if !apiKey.isEmpty {
+            req.setValue(apiKey, forHTTPHeaderField: "X-Emby-Token")
+        }
         let (data, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw ProviderError.http((response as? HTTPURLResponse)?.statusCode ?? -1)

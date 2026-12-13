@@ -34,6 +34,8 @@ struct RootView: View {
                     jellyfinScreen
                 case 3:
                     NowPlayingView(player: player, tab: $tab)
+                case 4:
+                    JellyfinSettingsView(tab: $tab) { refreshJellyfin() }
                 default:
                     HomeTerminalView(player: player, tab: $tab)
                 }
@@ -56,7 +58,7 @@ struct RootView: View {
             TrackListView(player: player, title: "$ jellyfin", prompt: "192.168.1.135:8096",
                           tracks: $jellyTracks)
             if let err = jellyError {
-                Text("! \(err) — vul server/token in via Instellingen in fase 2, of plak het token hier in de code.")
+                Text("! \(err) — open Instellingen (tab of knop hierboven) om server en token in te vullen.")
                     .font(Term.small).foregroundStyle(Term.amber)
             }
         }
@@ -65,7 +67,7 @@ struct RootView: View {
     private func refreshLocal() { localTracks = Providers.localTracks() }
 
     private func refreshJellyfin() {
-        let s = JellyfinSettings()
+        let s = JellyfinSettings.load()
         guard !s.accessToken.isEmpty || !s.apiKey.isEmpty else {
             // Zonder token: toon alsnog een nette melding in plaats van te crashen.
             jellyError = "nog geen token ingesteld"
