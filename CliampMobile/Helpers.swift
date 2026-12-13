@@ -205,7 +205,6 @@ struct RadioBrowserView: View {
         }
         .padding(64)
         .background(Term.bg)
-        .onExitCommand { tab = -1 }
         .task { if tracks.isEmpty { laad(mode: .topClick) } }
     }
 
