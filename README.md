@@ -66,9 +66,17 @@ CliampTV is not on the App Store. Releases provide an unsigned `.ipa` for Apple 
 (tvOS 17+); sign and install it with a free Apple ID using
 [atvloadly](https://github.com/Dadoum/Provision) or Sideloadly.
 
-1. Download `CliampTV.ipa` from the [latest release](https://github.com/Piggy90/cliamp-tvos/releases/latest).
-2. Open atvloadly (or Sideloadly), pick your Apple TV and the downloaded file.
+1. Download `CliampTV.ipa` (Apple TV) or `CliampMobile.ipa` (iPhone/iPad) from the
+   [latest release](https://github.com/Piggy90/cliamp-tvos/releases/latest).
+2. Open atvloadly (or Sideloadly), pick your device and the downloaded file.
 3. Install. Refresh the signature before it expires (free developer provisioning).
+
+With **ESign** on iOS, add this source instead of a download link — ESign needs a
+JSON source, not a release page:
+
+`https://piggy90.github.io/cliamp-tvos/apps.json`
+
+(raw fallback: `https://raw.githubusercontent.com/Piggy90/cliamp-tvos/main/docs/apps.json`)
 
 ## Build
 
