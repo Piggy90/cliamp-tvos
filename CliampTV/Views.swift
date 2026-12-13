@@ -28,7 +28,7 @@ struct HomeTerminalView: View {
                          sub: "je muziekserver op het lab", focusedTag: 2, selectedTab: 2)
             }
 
-            nowPlayingStrip(player: player)
+            nowPlayingStrip(player: player, tab: $tab)
 
             Text("▸ select = openen · tik op NU SPEELT = bediening · menu = terug · muziek speelt door op de achtergrond")
                 .font(Term.tiny).foregroundStyle(Term.faint)
@@ -61,6 +61,7 @@ struct HomeTerminalView: View {
 
 struct nowPlayingStrip: View {
     @ObservedObject var player: PlayerEngine
+    @Binding var tab: Int
     var body: some View {
         Group {
             if let t = player.currentTrack {
