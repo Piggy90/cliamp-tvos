@@ -1,5 +1,13 @@
 # Bouwt CliampTV ongetekend (zelfde patroon als chiaki-tvos).
 # atvloadly op het lab tekent en installeert met een gratis Apple ID.
+#
+# Triggers:
+# - workflow_dispatch: handmatig een proef-IPA (artefact, geen release).
+# - tag v*: volledige release met IPA als bijlage (atvloadly URL-installatie).
+# Pushes naar main bouwen bewust niet: dat spaart runner-minuten en voorkomt
+# mail bij elke commit. De versie in de IPA komt uit project.yml
+# (CFBundleShortVersionString); bij een tag controleert de workflow dat de
+# tag (zonder v) gelijk is aan die versie.
 name: tvOS
 
 on:
@@ -17,11 +25,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Gereedschap
+      - name: Gereedschap (XcodeGen gepind)
         run: |
-          brew install xcodegen
+          brew install xcodegen@2.49.1 || brew install xcodegen
+          xcodegen --version
           xcodebuild -version
           xcrun --sdk appletvos --show-sdk-version
+
+      - name: Versiecontrole (tag tegen project.yml)
+        run: |
+          versie=$(grep -E 'CFBundleShortVersionString:' project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "project.yml-versie: $versie"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME#v}"
+            if [ "$tag" != "$versie" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME (versie $tag) wijkt af van project.yml ($versie). Zet eerst MARKETING_VERSION en CFBundleShortVersionString gelijk."
+              exit 1
+            fi
+            echo "tag en project.yml-versie komen overeen: $versie"
+          fi
 
       - name: Xcode-project genereren
         run: xcodegen generate
@@ -38,12 +60,19 @@ jobs:
           # Een groene run zonder programma telt niet (les uit chiaki-tvos).
           test -x build/out/CliampTV.app/CliampTV
 
-      - name: IPA maken
+      - name: IPA maken en inhoud controleren
         run: |
           mkdir -p build/ipa/Payload
           cp -R build/out/CliampTV.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../CliampTV.ipa Payload)
           ls -l build/CliampTV.ipa
+          # Icoon/Top Shelf in Assets.car en de tien stationslogo's plat in de bundel
+          # (lessen uit v0.1.6/v0.1.7: zonder deze controle glipt een lege IPA door).
+          test -f build/out/CliampTV.app/Assets.car
+          for logo in radio10 qmusic veronica radio2 sublime sky 3fm radio5 classic-fm nightride; do
+            test -f "build/out/CliampTV.app/$logo.png" || { echo "::error::stationslogo $logo.png ontbreekt in de bundel"; exit 1; }
+          done
+          echo "inhoud gecontroleerd: Assets.car + 10 stationslogo's aanwezig"
 
       - uses: actions/upload-artifact@v4
         with:
