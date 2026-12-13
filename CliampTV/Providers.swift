@@ -51,12 +51,9 @@ enum Providers {
     struct EmbeddedMeta { var titel: String?; var artiest: String?; var album: String?; var artwork: Data? }
 
     /// ID3/embedded metadata van een lokaal bestand (titel, artiest, album, cover).
-    /// Synchroon via het oudere loadValues-pad, zodat de lijst niet hoeft te wachten.
+    /// Leest asset.metadata direct uit; zonder laadstap blijft dit synchroon en eenvoudig.
     static func embeddedMetadata(of url: URL) -> EmbeddedMeta {
         let asset = AVURLAsset(url: url)
-        let sema = DispatchSemaphore(value: 0)
-        Task { _ = try? await asset.load("metadata"); sema.signal() }
-        _ = sema.wait(timeout: .now() + 2)
         var meta = EmbeddedMeta(titel: nil, artiest: nil, album: nil, artwork: nil)
         for item in asset.metadata {
             guard let value = item.value as? String else { continue }
