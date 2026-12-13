@@ -6,6 +6,24 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.7] - 2026-12-13
+
+### Fixed
+- The ICY now-playing title never appeared on any station. The probe
+  counted metadata bytes as audio, so after the first metadata block
+  the byte position drifted out of phase and no StreamTitle was ever
+  parsed. The probe now uses a state machine (audio / metadata length /
+  metadata bytes) that does not count metadata as audio. Verified live
+  against Sky Radio, NPO Radio 2 and Qmusic streams.
+
+## [v0.1.20] - 2026-12-13
+
+### Fixed
+- Same ICY parser bug as iOS: the now-playing title never showed.
+  Byte counting drifted out of phase after the first ICY metadata
+  block. Replaced with a state-machine parser.
+
+
 ## [ios-v0.1.6] - 2026-12-13
 
 ### Fixed

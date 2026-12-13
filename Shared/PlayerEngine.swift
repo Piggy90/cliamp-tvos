@@ -154,35 +154,42 @@ final class PlayerEngine: ObservableObject {
                 self.streamInfo = info
             }
             guard let metaint = http.value(forHTTPHeaderField: "icy-metaint"),
-                  let metaLen = Int(metaint), metaLen > 0 else { return }
-            var teller = 0
-            var buffer = Data()
+                  let metaInt = Int(metaint), metaInt > 0 else { return }
+            // Statusmachine: meta-bytes tellen NIET als audio. De oude
+            // teller-loep (audio+meta in één buffer) raakte daardoor uit
+            // fase en vond nooit een StreamTitle.
+            enum Fase { case audio(teller: Int), metaLengte, metaBytes(restant: Int) }
+            var fase = Fase.audio(teller: 0)
+            var metaBuffer = Data()
             do {
             for try await byte in bytes {
                 if Task.isCancelled { break }
-                buffer.append(byte)
-                teller += 1
-                if teller == metaLen {
-                    teller = 0
-                    if buffer.count >= 1 {
-                        let blokken = Int(buffer[0]) * 16
-                        if blokken > 0 && buffer.count > blokken {
-                            let meta = Data(buffer[1...blokken])
-                            if let tekst = String(data: meta, encoding: .utf8),
-                               let bereik = tekst.range(of: "StreamTitle='"),
-                               let einde = tekst.range(of: "';", range: bereik.upperBound..<tekst.endIndex) {
-                                let titel = String(tekst[bereik.upperBound..<einde.lowerBound])
-                                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                                if !titel.isEmpty {
-                                    await MainActor.run { [weak self] in
-                                        guard let self, self.currentTrack?.id == trackId, self.nuSpeelt != titel else { return }
-                                        self.nuSpeelt = titel
-                                        self.updateNowPlayingInfo()
-                                    }
+                switch fase {
+                case .audio(let teller):
+                    fase = teller + 1 >= metaInt ? .metaLengte : .audio(teller: teller + 1)
+                case .metaLengte:
+                    let blokken = Int(byte) * 16
+                    metaBuffer.removeAll(keepingCapacity: true)
+                    fase = blokken > 0 ? .metaBytes(restant: blokken) : .audio(teller: 0)
+                case .metaBytes(let restant):
+                    metaBuffer.append(byte)
+                    if restant <= 1 {
+                        fase = .audio(teller: 0)
+                        let tekst = String(data: metaBuffer, encoding: .utf8) ?? ""
+                        if let bereik = tekst.range(of: "StreamTitle='"),
+                           let einde = tekst.range(of: "';", range: bereik.upperBound..<tekst.endIndex) {
+                            let titel = String(tekst[bereik.upperBound..<einde.lowerBound])
+                                .trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !titel.isEmpty {
+                                await MainActor.run { [weak self] in
+                                    guard let self, self.currentTrack?.id == trackId, self.nuSpeelt != titel else { return }
+                                    self.nuSpeelt = titel
+                                    self.updateNowPlayingInfo()
                                 }
                             }
                         }
-                        buffer.removeAll(keepingCapacity: true)
+                    } else {
+                        fase = .metaBytes(restant: restant - 1)
                     }
                 }
             }
