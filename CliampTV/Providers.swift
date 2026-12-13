@@ -85,7 +85,7 @@ enum Providers {
             URLQueryItem(name: "Recursive", value: "true"),
             URLQueryItem(name: "SortBy", value: "SortName"),
             URLQueryItem(name: "SortOrder", value: "Ascending"),
-            URLQueryItem(name: "Fields", value: "PrimaryImageAspectRatio,CanDelete,MediaSources"),
+            URLQueryItem(name: "Fields", value: "PrimaryImageAspectRatio,CanDelete,MediaSources,Album"),
             URLQueryItem(name: "Limit", value: "200"),
         ]
         if !search.isEmpty { items.append(URLQueryItem(name: "SearchTerm", value: search)) }
@@ -105,20 +105,46 @@ enum Providers {
         }
         struct Resp: Decodable { let Items: [JellyfinItem]? }
         let decoded = try JSONDecoder().decode(Resp.self, from: data)
+        // AVPlayer kan geen Authorization-header zetten, dus het token moet
+        // in de URL zelf staan (api_key). Zonder token geeft Jellyfin de
+        // stream niet vrij: de speler lijkt te spelen, maar er komt geen geluid.
+        let urlToken = !token.isEmpty ? token : apiKey
         return (decoded.Items ?? []).map { item in
-            let stream = baseURL.appendingPathComponent("Audio").appendingPathComponent(item.Id).appendingPathComponent("universal")
-            var artwork: URL? = nil
-            if item.ImageTags?["Primary"] != nil {
-                artwork = baseURL.appendingPathComponent("Items").appendingPathComponent(item.Id)
-                    .appendingPathComponent("Images").appendingPathComponent("Primary")
+            var sc = URLComponents(url: baseURL.appendingPathComponent("Audio")
+                .appendingPathComponent(item.Id).appendingPathComponent("universal"),
+                resolvingAgainstBaseURL: false)!
+            if !urlToken.isEmpty {
+                sc.queryItems = [URLQueryItem(name: "api_key", value: urlToken)]
             }
-            let coverToken = !token.isEmpty ? token : (!apiKey.isEmpty ? apiKey : nil)
+            let stream = sc.url ?? baseURL
+
+            // Albumcover: eerst de albumafbeelding (AlbumId), anders de
+            // track-cover (Primary op het item). Het token gaat mee in de URL,
+            // zodat een gewone URLSession-load zonder headers volstaat.
+            var artwork: URL? = nil
+            func coverURL(itemId: String) -> URL? {
+                var cc = URLComponents(url: baseURL.appendingPathComponent("Items")
+                    .appendingPathComponent(itemId).appendingPathComponent("Images")
+                    .appendingPathComponent("Primary"), resolvingAgainstBaseURL: false)!
+                if !urlToken.isEmpty {
+                    cc.queryItems = [URLQueryItem(name: "api_key", value: urlToken),
+                                     URLQueryItem(name: "fillWidth", value: "400"),
+                                     URLQueryItem(name: "fillHeight", value: "400")]
+                }
+                return cc.url
+            }
+            if let albumId = item.AlbumId {
+                artwork = coverURL(itemId: albumId)
+            }
+            if artwork == nil, item.ImageTags?["Primary"] != nil {
+                artwork = coverURL(itemId: item.Id)
+            }
             return Track(id: "jellyfin-" + item.Id, title: item.Name,
                          artist: (item.Artists ?? []).joined(separator: ", "),
                          album: item.Album,
                          duration: item.RunTimeTicks.map { Double($0) / 10_000_000 },
                          streamURL: stream, artworkURL: artwork,
-                         artworkToken: coverToken, source: .jellyfin)
+                         artworkToken: nil, source: .jellyfin)
         }
     }
 

@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.12").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.13").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -187,7 +187,7 @@ struct NowPlayingView: View {
                     .frame(height: 120)
                 progressBar
                 transportRow
-                Text("▸ select = play/pauze · ◀▶ = vorige/volgende · ↺ = herhaal · Home = muziek speelt door")
+                Text("▸ select = play/pauze · play/pauze-knop remote = speelt door · ◀▶ = vorige/volgende · ↺ = herhaal")
                     .font(Term.tiny).foregroundStyle(Term.faint)
             } else {
                 Text("$ niets speelt\n\nKies eerst een nummer bij Radio, Lokaal of Jellyfin.")
