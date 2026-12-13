@@ -28,6 +28,77 @@ enum Providers {
         Bundle.main.url(forResource: naam, withExtension: "png", subdirectory: nil)
     }
 
+    // MARK: - Radio Browser (radio-browser.info, ~68k stations)
+    // Publieke API zonder sleutel. We gebruiken een vaste mirror-host met een
+    // eigen User-Agent; bij een fout proberen we de volgende mirror.
+    struct RBStation: Decodable {
+        let stationuuid: String
+        let name: String
+        let url_resolved: String
+        let favicon: String?
+        let tags: String?
+        let country: String?
+        let clickcount: Int?
+        let lastcheckok: Int?
+    }
+
+    enum RBMode { case search(String), tag(String), country(String), topClick, topVote }
+
+    static func radioBrowser(mode: RBMode, limit: Int = 60, offset: Int = 0) async throws -> [Track] {
+        let mirrors = ["https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info"]
+        var lastError: Error?
+        for mirror in mirrors {
+            do {
+                let path: String
+                switch mode {
+                case .search(let q):
+                    var c = URLComponents(string: mirror + "/json/stations/search")!
+                    c.queryItems = [
+                        URLQueryItem(name: "name", value: q),
+                        URLQueryItem(name: "hidebroken", value: "true"),
+                        URLQueryItem(name: "order", value: "clickcount"),
+                        URLQueryItem(name: "reverse", value: "true"),
+                        URLQueryItem(name: "limit", value: "\(limit)"),
+                        URLQueryItem(name: "offset", value: "\(offset)"),
+                    ]
+                    path = c.url!.path + "?" + (c.percentEncodedQuery ?? "")
+                case .tag(let tag):
+                    path = "/json/stations/bytag/" + tag.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)!
+                        + "?hidebroken=true&order=clickcount&reverse=true&limit=\(limit)&offset=\(offset)"
+                case .country(let land):
+                    path = "/json/stations/bycountry/" + land.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)!
+                        + "?hidebroken=true&order=clickcount&reverse=true&limit=\(limit)&offset=\(offset)"
+                case .topClick:
+                    path = "/json/stations/topclick/\(limit)?hidebroken=true&offset=\(offset)"
+                case .topVote:
+                    path = "/json/stations/topvote/\(limit)?hidebroken=true&offset=\(offset)"
+                }
+                guard let url = URL(string: mirror + path) else { throw ProviderError.badServer }
+                var req = URLRequest(url: url)
+                req.setValue("CliampTV/0.1.15 (radio-browser-client)", forHTTPHeaderField: "User-Agent")
+                let (data, response) = try await URLSession.shared.data(for: req)
+                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    throw ProviderError.http((response as? HTTPURLResponse)?.statusCode ?? -1)
+                }
+                let stations = try JSONDecoder().decode([RBStation].self, from: data)
+                return stations.compactMap { s in
+                    guard let u = URL(string: s.url_resolved), s.lastcheckok != 0 else { return nil }
+                    let fav = (s.favicon ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    let artiest = [s.country, (s.tags ?? "").components(separatedBy: ",").first?.trimmingCharacters(in: .whitespaces)]
+                        .compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
+                    return Track(id: "rb-" + s.stationuuid, title: s.name,
+                                 artist: artiest.isEmpty ? "Radio Browser" : artiest,
+                                 album: nil, duration: nil, streamURL: u,
+                                 artworkURL: fav.isEmpty ? nil : URL(string: fav),
+                                 artworkToken: nil, source: .radio)
+                }
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError ?? ProviderError.badServer
+    }
+
     // MARK: - Lokaal
     // Muziekbestanden die in de app-map staan (via Files op de Apple TV, of later via delen).
     static func localTracks() -> [Track] {

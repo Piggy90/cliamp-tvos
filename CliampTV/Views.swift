@@ -15,14 +15,16 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.14").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.15").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
 
             HStack(spacing: 36) {
                 menuCard(icon: "dot.radiowaves.left.and.right", title: "RADIO",
-                         sub: "streams · live", focusedTag: 0, selectedTab: 0)
+                         sub: "10 stations · live", focusedTag: 0, selectedTab: 0)
+                menuCard(icon: "magnifyingglass", title: "RADIO BROWSER",
+                         sub: "zoeken in ~68.000 stations", focusedTag: 5, selectedTab: 5)
                 menuCard(icon: "folder", title: "LOKAAL",
                          sub: "bestanden op de Apple TV", focusedTag: 1, selectedTab: 1)
                 menuCard(icon: "play.rectangle.on.rectangle", title: "JELLYFIN",
@@ -503,6 +505,169 @@ struct SpectrumView: View {
                 let doel = Double(nieuw) * 120 * (0.6 + 0.4 * sin(fase + Double(i) * 0.85))
                 pieken[i] = max(doel, pieken[i] * 0.94)
             }
+        }
+    }
+}
+
+
+// ── Radio Browser: zoeken en bladeren in ~68.000 stations ────────────────────
+struct RadioBrowserView: View {
+    @ObservedObject var player: PlayerEngine
+    @Binding var tab: Int
+    @FocusState private var focus: Int?
+    @State private var zoektekst = ""
+    @State private var tracks: [Track] = []
+    @State private var melding: String?
+    @State private var laden = false
+    @State private var offset = 0
+    @State private var laatsteMode: Providers.RBMode = .topClick
+
+    private let categorieen: [(naam: String, tag: String)] = [
+        ("Pop", "pop"), ("Rock", "rock"), ("Jazz", "jazz"), ("Classical", "classical"),
+        ("Dance", "dance"), ("Lofi", "lofi"), ("Chill", "chill"), ("80s", "80s"),
+        ("Nederland", "country:Netherlands"), ("Duitsland", "country:Germany"),
+        ("Frankrijk", "country:France"), ("Wereld", "country:United States"),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack {
+                Text("$ radio browser").font(.system(size: 36, weight: .bold, design: .monospaced)).foregroundStyle(Term.green)
+                Spacer()
+                Text("~68.000 stations · radio-browser.info").font(Term.small).foregroundStyle(Term.dim)
+            }
+            Text("menu = terug naar home").font(Term.tiny).foregroundStyle(Term.faint)
+
+            // Zoekveld (tvOS-toetsenbord)
+            TextField("zoek op naam, bijv. Radio 538 of BBC", text: $zoektekst)
+                .font(Term.font).foregroundStyle(.white)
+                .focused($focus, equals: 100)
+                .padding(18).background(Term.panel)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(focus == 100 ? Term.green : Term.faint, lineWidth: focus == 100 ? 3 : 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .onSubmit { zoek() }
+
+            // Categorieknoppen
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 16) {
+                    knop(tag: 101, titel: "Meest gespeeld") { laad(mode: .topClick) }
+                    knop(tag: 102, titel: "Hoogst gewaardeerd") { laad(mode: .topVote) }
+                    ForEach(Array(categorieen.enumerated()), id: \.offset) { idx, cat in
+                        knop(tag: 110 + idx, titel: cat.naam) {
+                            if cat.tag.hasPrefix("country:") {
+                                laad(mode: .country(String(cat.tag.dropFirst(8))))
+                            } else {
+                                laad(mode: .tag(cat.tag))
+                            }
+                        }
+                    }
+                }
+            }
+
+            if laden {
+                Text("laden…").font(Term.small).foregroundStyle(Term.dim)
+            } else if let melding {
+                Text(melding).font(Term.small).foregroundStyle(Term.amber)
+            }
+
+            if tracks.isEmpty && !laden {
+                Text("$ nog geen resultaten — typ een naam of kies een categorie hierboven")
+                    .font(Term.font).foregroundStyle(Term.faint).padding(.top, 24)
+            } else {
+                List {
+                    ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
+                        Button {
+                            player.play(queue: tracks, at: i)
+                            NotificationCenter.default.post(name: .cliampOpenNowPlaying, object: nil)
+                        } label: {
+                            HStack(spacing: 20) {
+                                Text(String(format: "%02d", i + 1)).font(Term.small).foregroundStyle(Term.faint)
+                                TrackThumb(track: track).frame(width: 64, height: 64)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(track.title).font(Term.font).foregroundStyle(.white)
+                                    Text(track.artist).font(Term.tiny).foregroundStyle(Term.dim)
+                                }
+                                Spacer()
+                                if player.currentTrack?.id == track.id {
+                                    Text(player.isPlaying ? "▶ speelt" : "❚❚ gepauzeerd")
+                                        .font(Term.small).foregroundStyle(Term.amber)
+                                } else {
+                                    Text("LIVE").font(Term.small).foregroundStyle(Term.faint)
+                                }
+                            }
+                            .padding(.vertical, 8)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(Term.panel)
+                    }
+                    if !tracks.isEmpty {
+                        Button { meer() } label: {
+                            Text("meer laden (+60)").font(Term.small).foregroundStyle(Term.green)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(Term.panel)
+                    }
+                }
+                .listStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(64)
+        .background(Term.bg)
+        .onExitCommand { tab = -1 }
+        .task { if tracks.isEmpty { laad(mode: .topClick) } }
+    }
+
+    private func knop(tag: Int, titel: String, actie: @escaping () -> Void) -> some View {
+        let actief = (focus == tag)
+        return Button(action: actie) {
+            Text(titel).font(Term.small)
+                .foregroundStyle(actief ? .black : Term.green)
+                .padding(.horizontal, 24).padding(.vertical, 14)
+                .background(actief ? Term.green : Term.panel)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Term.faint, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .focused($focus, equals: tag)
+    }
+
+    private func zoek() {
+        let q = zoektekst.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { melding = "typ eerst een zoekterm"; return }
+        laad(mode: .search(q))
+    }
+
+    private func laad(mode: Providers.RBMode) {
+        laatsteMode = mode
+        offset = 0
+        laden = true
+        melding = nil
+        Task {
+            do {
+                let nieuw = try await Providers.radioBrowser(mode: mode, limit: 60, offset: 0)
+                tracks = nieuw
+                if nieuw.isEmpty { melding = "geen stations gevonden" }
+            } catch {
+                melding = "radio-browser niet bereikbaar: \(error.localizedDescription)"
+            }
+            laden = false
+        }
+    }
+
+    private func meer() {
+        offset += 60
+        laden = true
+        Task {
+            do {
+                let extra = try await Providers.radioBrowser(mode: laatsteMode, limit: 60, offset: offset)
+                tracks += extra
+                if extra.isEmpty { melding = "geen verdere resultaten" }
+            } catch {
+                melding = "meer laden mislukt: \(error.localizedDescription)"
+            }
+            laden = false
         }
     }
 }

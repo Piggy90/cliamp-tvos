@@ -37,6 +37,8 @@ struct RootView: View {
                     NowPlayingView(player: player, tab: $tab)
                 case 4:
                     JellyfinSettingsView(tab: $tab) { refreshJellyfin() }
+                case 5:
+                    RadioBrowserView(player: player, tab: $tab)
                 default:
                     HomeTerminalView(player: player, tab: $tab)
                 }
