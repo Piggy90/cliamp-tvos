@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.8").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.9").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -72,6 +72,8 @@ struct nowPlayingStrip: View {
                     TrackThumb(track: t)
                         .frame(width: 80, height: 80)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
+                    SpectrumView(level: player.isPlaying ? player.audioLevel : 0, bars: 18)
+                        .frame(width: 340, height: 80)
                     Text(player.isPlaying ? "▶" : "❚❚").font(.system(size: 34, design: .monospaced)).foregroundStyle(Term.green)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(t.title).font(.system(size: 28, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
@@ -171,6 +173,8 @@ struct NowPlayingView: View {
                     }
                     Spacer()
                 }
+                SpectrumView(level: player.isPlaying ? player.audioLevel : 0, bars: 32)
+                    .frame(height: 120)
                 progressBar
                 transportRow
                 Text("▸ select = play/pauze · ◀▶ = vorige/volgende · ↺ = herhaal · Home = muziek speelt door")
@@ -440,6 +444,39 @@ struct TrackThumb: View {
                         .font(.system(size: 28)).foregroundStyle(Term.dim)
                 }
             }
+        }
+    }
+}
+
+
+// ── Visualizer: spectrum-balken op het live audioniveau ──────────────────────
+struct SpectrumView: View {
+    var level: Float
+    var bars: Int
+    @State private var fase: Double = 0
+
+    var body: some View {
+        GeometryReader { geo in
+            VStack {
+                Spacer()
+                HStack(alignment: .bottom, spacing: 6) {
+                    ForEach(0..<bars, id: \.self) { i in
+                        let golf = 0.55 + 0.45 * sin(fase + Double(i) * 0.9)
+                        let h = max(6.0, min(geo.size.height, Double(level) * geo.size.height * golf * 1.6))
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(Term.green)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: h)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onAppear {
+            fase = 0
+        }
+        .onChange(of: level) { _, _ in
+            withAnimation(.easeOut(duration: 0.12)) { fase += 0.7 }
         }
     }
 }

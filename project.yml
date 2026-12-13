@@ -29,7 +29,7 @@ targets:
       properties:
         CFBundleDisplayName: CliampTV
         CFBundleName: CliampTV
-        CFBundleShortVersionString: "0.1.8"
+        CFBundleShortVersionString: "0.1.9"
         CFBundleVersion: "1"
         UIBackgroundModes:
           - audio
@@ -40,7 +40,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hobbithole.cliampTV
         PRODUCT_NAME: CliampTV
-        MARKETING_VERSION: "0.1.8"
+        MARKETING_VERSION: "0.1.9"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: CliampTV/Info.plist
         GENERATE_INFOPLIST_FILE: NO

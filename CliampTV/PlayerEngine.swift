@@ -13,6 +13,8 @@ final class PlayerEngine: ObservableObject {
     @Published var progress: TimeInterval = 0
     @Published var duration: TimeInterval = 0
     @Published var volumeDB: Double = 0
+    /// Live audioniveau voor de visualizer (0...1), bijgewerkt in de tap-callback.
+    @Published var audioLevel: Float = 0
     @Published var shuffleOn: Bool = false
     @Published var repeatMode: RepeatMode = .off
 
@@ -65,9 +67,36 @@ final class PlayerEngine: ObservableObject {
         loadCurrent(autoplay: true, keepProgress: false)
     }
 
+    /// RMS-niveau uit de audiotap van het huidige item. Leest alleen; de
+    /// geluidsroute (AVPlayer -> speakers) blijft ongewijzigd.
+    private func installeerMeterTap(op item: AVPlayerItem) {
+        let mix = AVMutableAudioMix()
+        let params = AVMutableAudioMixInputParameters(track: item.asset.tracks(withMediaType: .audio).first)
+        params.setAudioTap { [weak self] tap, _, _, _, inFrames, buffer in
+            var level: Float = 0
+            if let data = buffer?.audioBufferList.pointee.mBuffers.mData {
+                let n = Int(inFrames)
+                let floats = data.assumingMemoryBound(to: Float.self)
+                var sumSq: Float = 0
+                for i in 0..<n { let v = floats[i]; sumSq += v * v }
+                if n > 0 { level = sqrt(sumSq / Float(n)) }
+            }
+            _ = tap
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                // Afvlakken: snel omhoog, trager omlaag (klassiek meter-gedrag).
+                let oud = self.audioLevel
+                self.audioLevel = level > oud ? level : max(level, oud * 0.88)
+            }
+        }
+        mix.inputParameters = [params]
+        item.audioMix = mix
+    }
+
     func loadCurrent(autoplay: Bool, keepProgress: Bool = true) {
         guard let track = currentTrack else { return }
         let item = AVPlayerItem(url: track.streamURL)
+        installeerMeterTap(op: item)
         player.replaceCurrentItem(with: item)
         // Koppel meteen aan de nieuwe item-lengte.
         duration = track.duration ?? 0
