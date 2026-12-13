@@ -336,7 +336,7 @@ struct JellyfinSettingsView: View {
 
     private var themakeuze: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("thema (kleur) \u2014 wordt direct toegepast en bewaard").font(Term.small).foregroundStyle(Term.dim)
+            Text("thema (kleur) — wordt direct toegepast en bewaard").font(Term.small).foregroundStyle(Term.dim)
             HStack(spacing: 24) {
                 ForEach(Array(AppTheme.allCases.enumerated()), id: \.offset) { idx, themaOptie in
                     Button {
