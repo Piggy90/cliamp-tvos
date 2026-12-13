@@ -2,7 +2,7 @@
   "name": "Cliamp",
   "identifier": "dev.hobbithole.cliamp.source",
   "subtitle": "Retro terminal player for Apple TV and iPhone",
-  "description": "CliampTV (Apple TV) and Cliamp (iPhone/iPad): radio with station logos, Radio Browser with ~68,000 stations, your own Jellyfin library and local files — in a monospace terminal look with five themes.",
+  "description": "CliampTV (Apple TV) and Cliamp (iPhone/iPad): radio with station logos, Radio Browser with ~68,000 stations, your own Jellyfin library and local files \u2014 in a monospace terminal look with five themes.",
   "website": "https://github.com/Piggy90/cliamp-tvos",
   "sourceURL": "https://piggy90.github.io/cliamp-tvos/apps.json",
   "tintColor": "#A6BF80",
@@ -15,7 +15,7 @@
       "name": "Cliamp",
       "bundleIdentifier": "dev.hobbithole.cliampMobile",
       "developerName": "Hobbithole",
-      "subtitle": "Radio, Jellyfin and local files — terminal style",
+      "subtitle": "Radio, Jellyfin and local files \u2014 terminal style",
       "localizedDescription": "Retro terminal music player for iPhone and iPad. Radio Browser (~68,000 stations), ten favourite stations with logos, your own Jellyfin server and local files. Brick-meter visualizer, five themes, background playback.",
       "iconURL": "https://raw.githubusercontent.com/Piggy90/cliamp-tvos/main/CliampMobile/Assets.xcassets/AppIcon.appiconset/icon-ios-marketing-1024x1024@1x.png",
       "tintColor": "#A6BF80",
@@ -41,12 +41,12 @@
       ],
       "versions": [
         {
-          "version": "0.1.16",
+          "version": "0.1.17",
           "date": "2026-12-13T00:00:00Z",
-          "localizedDescription": "First iOS release: Radio Browser, Radio favourites with logos, Jellyfin, local files, themes and brick-meter visualizer.",
-          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.16/CliampMobile.ipa",
-          "size": 2434162,
-          "sha256": "1a46a4fac122e90409699fea7d9ad0029cdbffeba6c3abb21769c40d23e05675",
+          "localizedDescription": "Fixed scaling: the app no longer runs in iPhone 5 compatibility mode (launch storyboard + orientations restored).",
+          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.17/CliampMobile.ipa",
+          "size": 2436847,
+          "sha256": "51d190dabf08c78040c16b27473331cdf5c3eaed808d6018790d3fb4766baf2f",
           "minOSVersion": "17.0"
         }
       ],
@@ -55,7 +55,12 @@
         "privacy": {
           "NSLocalNetworkUsageDescription": "Cliamp connects to Jellyfin and radio on your home network."
         }
-      }
+      },
+      "version": "0.1.17",
+      "versionDate": "2026-12-13T00:00:00Z",
+      "versionDescription": "Fixed scaling: the app no longer runs in iPhone 5 compatibility mode (launch storyboard + orientations restored).",
+      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.17/CliampMobile.ipa",
+      "size": 2436847
     },
     {
       "name": "CliampTV",
@@ -87,12 +92,12 @@
       ],
       "versions": [
         {
-          "version": "0.1.16",
+          "version": "0.1.17",
           "date": "2026-12-13T00:00:00Z",
           "localizedDescription": "Radio Browser added; Jellyfin sound/artwork and remote play-pause fixed; release notes from CHANGELOG.md.",
-          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.16/CliampTV.ipa",
-          "size": 2799632,
-          "sha256": "307c0a2854a598b38cb557a1cca26fedce933b3bc98f87432fd65760d01e0775",
+          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.17/CliampTV.ipa",
+          "size": 2799631,
+          "sha256": "4863385e5b5f54c2286e1810f8a63fa09b32977ee013c42ac58682fd9fa27f12",
           "minOSVersion": "17.0"
         }
       ],
@@ -101,7 +106,12 @@
         "privacy": {
           "NSLocalNetworkUsageDescription": "CliampTV connects to Jellyfin and radio on your home network."
         }
-      }
+      },
+      "version": "0.1.17",
+      "versionDate": "2026-12-13T00:00:00Z",
+      "versionDescription": "Radio Browser added; Jellyfin sound/artwork and remote play-pause fixed; release notes from CHANGELOG.md.",
+      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.17/CliampTV.ipa",
+      "size": 2799631
     }
   ]
 }
