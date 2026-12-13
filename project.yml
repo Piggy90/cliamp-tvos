@@ -24,9 +24,6 @@ targets:
       - path: CliampTV
         excludes:
           - "**/.DS_Store"
-          - "Assets.xcassets"
-    resources:
-      - path: CliampTV/Assets.xcassets
     info:
       path: CliampTV/Info.plist
       properties:
