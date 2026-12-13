@@ -6,6 +6,16 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [v0.1.17] - 2026-12-13
+
+### Fixed
+- **Mobile app scaled like an old iPhone** — CliampMobile shipped without a
+  launch storyboard and without supported orientations, so iOS ran it in
+  compatibility mode at iPhone 5 size. The build now includes a valid
+  `LaunchScreen.storyboard`, portrait/landscape orientations (all four on
+  iPad) and full-screen, so it fills modern iPhone and iPad screens.
+  Found by viewing the app on a real device after the 0.1.16 install.
+
 ## [v0.1.16] - 2026-12-13
 
 ### Added

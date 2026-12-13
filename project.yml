@@ -33,7 +33,7 @@ targets:
       properties:
         CFBundleDisplayName: CliampTV
         CFBundleName: CliampTV
-        CFBundleShortVersionString: "0.1.16"
+        CFBundleShortVersionString: "0.1.17"
         CFBundleVersion: "1"
         UIBackgroundModes:
           - audio
@@ -44,7 +44,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hobbithole.cliampTV
         PRODUCT_NAME: CliampTV
-        MARKETING_VERSION: "0.1.16"
+        MARKETING_VERSION: "0.1.17"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: CliampTV/Info.plist
         GENERATE_INFOPLIST_FILE: NO
@@ -69,7 +69,7 @@ targets:
       properties:
         CFBundleDisplayName: Cliamp
         CFBundleName: Cliamp
-        CFBundleShortVersionString: "0.1.16"
+        CFBundleShortVersionString: "0.1.17"
         CFBundleVersion: "1"
         UIBackgroundModes:
           - audio
@@ -80,10 +80,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hobbithole.cliampMobile
         PRODUCT_NAME: Cliamp
-        MARKETING_VERSION: "0.1.16"
+        MARKETING_VERSION: "0.1.17"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: CliampMobile/Info.plist
         GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
         ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
         TARGETED_DEVICE_FAMILY: "1,2"
         ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: "YES"
