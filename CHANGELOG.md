@@ -20,6 +20,9 @@ version becomes the release body).
   changed in Settings. The screens read `Term.*` but never observed
   `ThemeStore`, so SwiftUI kept the old colours until the view was rebuilt.
   All mobile screens now observe the shared theme store.
+- The mini-player overlay sat on top of the tab bar, so Jellyfin and Settings
+  were unreachable while music played. It now floats above the tab bar and
+  has its own close button (music keeps playing).
 
 ## [ios-v0.1.1] - 2026-12-13
 

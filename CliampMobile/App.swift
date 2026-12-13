@@ -24,6 +24,7 @@ struct MobileRootView: View {
     @State private var localTracks: [Track] = []
     @State private var jellyTracks: [Track] = []
     @State private var jellyError: String?
+    @State private var miniZichtbaar = true
 
     var body: some View {
         TabView(selection: $tab) {
@@ -49,13 +50,19 @@ struct MobileRootView: View {
         .tint(Term.green)
         .environmentObject(thema)
         .overlay(alignment: .bottom) {
-            if player.currentTrack != nil && tab != 5 {
-                miniPlayer(zonderKnop: false)
+            if player.currentTrack != nil && tab != 5 && miniZichtbaar {
+                miniPlayer()
+                    // Boven de tabbalk schuiven, zodat Jellyfin/Instellingen
+                    // bereikbaar blijven; hoogte van de balk + mini-speler zelf.
+                    .padding(.bottom, 118)
             }
         }
         .onAppear { refreshLocal(); refreshJellyfin() }
         .onReceive(NotificationCenter.default.publisher(for: .cliampOpenNowPlaying)) { _ in
             tab = 5
+        }
+        .onChange(of: player.currentTrack?.id) { _, _ in
+            miniZichtbaar = true
         }
         .sheet(isPresented: Binding(
             get: { tab == 5 },
@@ -65,7 +72,7 @@ struct MobileRootView: View {
         }
     }
 
-    private func miniPlayer(zonderKnop: Bool) -> some View {
+    private func miniPlayer() -> some View {
         Button { tab = 5 } label: {
             HStack(spacing: 12) {
                 if let t = player.currentTrack {
@@ -79,6 +86,12 @@ struct MobileRootView: View {
                     Button { player.togglePlayPause() } label: {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 20)).foregroundStyle(Term.green)
+                    }
+                    .buttonStyle(.plain)
+                    Button { miniZichtbaar = false } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Term.dim)
+                            .padding(6)
                     }
                     .buttonStyle(.plain)
                 }
