@@ -29,6 +29,8 @@ targets:
       properties:
         CFBundleDisplayName: CliampTV
         CFBundleName: CliampTV
+        CFBundleShortVersionString: "0.1.4"
+        CFBundleVersion: "1"
         UIBackgroundModes:
           - audio
         NSLocalNetworkUsageDescription: CliampTV verbindt met Jellyfin en radio op je thuisnetwerk.
