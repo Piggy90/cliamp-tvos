@@ -5,14 +5,20 @@ import Foundation
 enum Providers {
 
     // MARK: - Radio
+    // Brightline: de cliamp-Radiolijst van omarchy (Radio.toml, 5 dec 2026) eerst,
+    // daarna bewezen werkende aanvullingen. Sky-NSK538H gaf 404; SKYRADIO werkt.
+    // BBC6 en de oude lofi-URL gaven HTML i.p.v. audio en zijn vervangen door Nightride FM.
     static let defaultStations: [RadioStation] = [
-        RadioStation(id: "sky", name: "Sky Radio", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/NSK538H.mp3", genre: "Pop"),
-        RadioStation(id: "radio2", name: "NPO Radio 2", url: "https://icecast.omroep.nl/radio2-sb-mp3", genre: "Pop"),
-        RadioStation(id: "radio5", name: "NPO Radio 5", url: "https://icecast.omroep.nl/radio5-sb-mp3", genre: "Klassiek"),
+        RadioStation(id: "radio10", name: "Radio 10", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO10.mp3", genre: "Pop"),
+        RadioStation(id: "qmusic", name: "Qmusic", url: "https://stream.qmusic.nl/qmusic/mp3", genre: "Pop"),
+        RadioStation(id: "veronica", name: "Radio Veronica", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/VERONICA.mp3", genre: "Pop"),
+        RadioStation(id: "radio2", name: "NPO Radio 2", url: "https://icecast.omroep.nl/radio2-bb-mp3", genre: "Pop"),
+        RadioStation(id: "sublime", name: "Sublime", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/SUBLIME.mp3", genre: "Jazz"),
+        RadioStation(id: "sky", name: "Sky Radio", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/SKYRADIO.mp3", genre: "Pop"),
         RadioStation(id: "3fm", name: "NPO 3FM", url: "https://icecast.omroep.nl/3fm-sb-mp3", genre: "Pop"),
+        RadioStation(id: "radio5", name: "NPO Radio 5", url: "https://icecast.omroep.nl/radio5-sb-mp3", genre: "Klassiek"),
         RadioStation(id: "classic-fm", name: "Classic FM", url: "https://media-ssl.musicradio.com/ClassicFM", genre: "Klassiek"),
-        RadioStation(id: "bbc6", name: "BBC Radio 6 Music", url: "https://stream.live.vc.bbcmedia.co.uk/bbc_6music", genre: "Alternatief"),
-        RadioStation(id: "lofi", name: "Lofi Girl Radio", url: "https://play.streamafrica.net/lofigirl", genre: "Lo-fi"),
+        RadioStation(id: "nightride", name: "Nightride FM", url: "https://stream.nightride.fm/nightride.mp3", genre: "Chill"),
     ]
 
     // MARK: - Lokaal
