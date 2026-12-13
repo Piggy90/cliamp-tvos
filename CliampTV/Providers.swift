@@ -22,9 +22,10 @@ enum Providers {
         RadioStation(id: "nightride", name: "Nightride FM", url: "https://stream.nightride.fm/nightride.mp3", genre: "Chill", logoURL: logo("nightride")),
     ]
 
-    // Stationslogo's staan als afbeeldingen in de app-bundel (Assets.xcassets, Set "stations").
+    // Stationslogo's staan plat in de app-bundel (XcodeGen vlakt mappen af),
+    // dus zoeken zonder submap. Met een submap geeft Bundle.main overal nil terug.
     private static func logo(_ naam: String) -> URL? {
-        Bundle.main.url(forResource: naam, withExtension: "png", subdirectory: "stations")
+        Bundle.main.url(forResource: naam, withExtension: "png", subdirectory: nil)
     }
 
     // MARK: - Lokaal
