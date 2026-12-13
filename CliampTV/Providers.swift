@@ -54,10 +54,10 @@ enum Providers {
     /// Synchroon via het oudere loadValues-pad, zodat de lijst niet hoeft te wachten.
     static func embeddedMetadata(of url: URL) -> EmbeddedMeta {
         let asset = AVURLAsset(url: url)
-        var status: NSError?
-        let ok = asset.loadValues(forKeys: ["metadata"], status: &status)
+        let sema = DispatchSemaphore(value: 0)
+        Task { _ = try? await asset.load("metadata"); sema.signal() }
+        _ = sema.wait(timeout: .now() + 2)
         var meta = EmbeddedMeta(titel: nil, artiest: nil, album: nil, artwork: nil)
-        guard ok == .loaded else { return meta }
         for item in asset.metadata {
             guard let value = item.value as? String else { continue }
             switch item.commonKey {
