@@ -15,7 +15,7 @@ struct HomeTerminalView: View {
                 Text(" ./cliamp --tv")
                     .font(.system(size: 30, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
-                Text("v0.1.7").font(Term.tiny).foregroundStyle(Term.faint)
+                Text("v0.1.8").font(Term.tiny).foregroundStyle(Term.faint)
             }
             Text("┌─ wat wil je horen? ──────────────────────────┐")
                 .font(Term.small).foregroundStyle(Term.faint)
@@ -262,6 +262,7 @@ struct JellyfinSettingsView: View {
     @Binding var tab: Int
     var onSaved: () -> Void
     @FocusState private var focus: Int?
+    @StateObject private var thema = ThemeStore.shared
     @State private var server = JellyfinSettings.load().serverURL
     @State private var token = JellyfinSettings.load().accessToken
     @State private var apiKey = JellyfinSettings.load().apiKey
@@ -275,16 +276,18 @@ struct JellyfinSettingsView: View {
                 Text("jellyfin · server + token").font(Term.small).foregroundStyle(Term.dim)
             }
 
-            veld(titel: "serveradres", tekst: $server, focusTag: 0,
+            themakeuze
+
+            veld(titel: "serveradres", tekst: $server, focusTag: 5,
                  hint: "bijv. http://192.168.1.135:8096")
-            veld(titel: "access-token (Bearer)", tekst: $token, focusTag: 1,
+            veld(titel: "access-token (Bearer)", tekst: $token, focusTag: 6,
                  hint: "uit Jellyfin: Dashboard, API-sleutels, of je login-token")
-            veld(titel: "apiKey (X-Emby-Token)", tekst: $apiKey, focusTag: 2,
+            veld(titel: "apiKey (X-Emby-Token)", tekst: $apiKey, focusTag: 7,
                  hint: "leeg laten als je een access-token gebruikt")
 
             HStack(spacing: 36) {
-                actieknop(tag: 3, titel: "BEWAREN EN VERVERSEN") { bewaar() }
-                actieknop(tag: 4, titel: "token wissen") { wis() }
+                actieknop(tag: 8, titel: "BEWAREN EN VERVERSEN") { bewaar() }
+                actieknop(tag: 9, titel: "token wissen") { wis() }
             }
 
             if let melding {
@@ -329,6 +332,43 @@ struct JellyfinSettingsView: View {
         }
         .buttonStyle(.plain)
         .focused($focus, equals: tag)
+    }
+
+    private var themakeuze: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("thema (kleur) \u2014 wordt direct toegepast en bewaard").font(Term.small).foregroundStyle(Term.dim)
+            HStack(spacing: 24) {
+                ForEach(Array(AppTheme.allCases.enumerated()), id: \.offset) { idx, themaOptie in
+                    Button {
+                        thema.huidig = themaOptie
+                        melding = "thema: \(themaOptie.naam)"
+                    } label: {
+                        let actief = (focus == idx)
+                        let gekozen = (thema.huidig == themaOptie)
+                        VStack(spacing: 10) {
+                            HStack(spacing: 6) {
+                                ForEach(themaOptie.voorbeeld.indices, id: \.self) { i in
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(themaOptie.voorbeeld[i])
+                                        .frame(width: 22, height: 22)
+                                }
+                            }
+                            Text(themaOptie.naam)
+                                .font(Term.tiny)
+                                .foregroundStyle(actief ? .black : (gekozen ? themaOptie.accent : Term.dim))
+                        }
+                        .padding(.horizontal, 22).padding(.vertical, 16)
+                        .background(actief ? themaOptie.accent : Term.panel)
+                        .overlay(RoundedRectangle(cornerRadius: 12)
+                            .stroke(gekozen ? themaOptie.accent : Term.faint, lineWidth: gekozen ? 3 : 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .focused($focus, equals: idx)
+                }
+            }
+            Text("huidig thema: \(thema.huidig.naam)").font(Term.tiny).foregroundStyle(Term.faint)
+        }
     }
 
     private func bewaar() {

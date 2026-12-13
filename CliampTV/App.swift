@@ -13,6 +13,7 @@ struct CliampTVApp: App {
 // Home = terminalprompt, daarachter de drie bronnen en Now Playing.
 struct RootView: View {
     @StateObject private var player = PlayerEngine()
+    @StateObject private var thema = ThemeStore.shared
     @State private var tab: Int = -1 // -1 = homeprompt
     @State private var radioTracks: [Track] = Providers.defaultStations.map { $0.track }
     @State private var localTracks: [Track] = []
@@ -41,6 +42,7 @@ struct RootView: View {
                 }
             }
         }
+        .environmentObject(thema)
         .onAppear { refreshLocal(); refreshJellyfin() }
         .onReceive(NotificationCenter.default.publisher(for: .cliampOpenNowPlaying)) { _ in
             tab = 3
