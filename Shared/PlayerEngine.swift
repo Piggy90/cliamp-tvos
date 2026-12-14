@@ -347,6 +347,7 @@ final class PlayerEngine: ObservableObject {
         reconnectPogingen = 0
         statusRegel = nil
         SpectrumAnalyzer.shared.stop()
+        audioLevel = 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
     func resume() { player.play(); isPlaying = true; updateNowPlayingInfo() }

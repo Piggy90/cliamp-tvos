@@ -205,7 +205,7 @@ struct BrickMeterView: View {
                     // Echte FFT-band voor deze kolom (laag links, hoog rechts).
                     let bandIndex = min(SpectrumAnalyzer.bandAantal - 1,
                                         i * SpectrumAnalyzer.bandAantal / max(columns, 1))
-                    let band = level > 0 ? Double(spectrum.banden[bandIndex]) : 0
+                    let band = Double(spectrum.banden[bandIndex])
                     let lit = Int((band * Double(rijen)).rounded())
                     let piekRij = pieken.count > i ? pieken[i] : 0
                     VStack(spacing: gap) {

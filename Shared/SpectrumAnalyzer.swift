@@ -115,5 +115,8 @@ final class SpectrumAnalyzer: ObservableObject {
             banden[i] = max(nieuw[i], banden[i] * 0.82)
         }
         niveau = banden.max() ?? 0
+        // De engine-view leest nog player.audioLevel als globale gate;
+        // werk die mee zodat pauze/stop de meter ook echt leeg maakt.
+        PlayerEngine.shared.audioLevel = niveau
     }
 }
