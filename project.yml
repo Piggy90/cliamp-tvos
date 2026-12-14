@@ -69,7 +69,7 @@ targets:
       properties:
         CFBundleDisplayName: Cliamp
         CFBundleName: Cliamp
-        CFBundleShortVersionString: "0.1.9"
+        CFBundleShortVersionString: "0.1.10"
         CFBundleVersion: "1"
         UILaunchStoryboardName: LaunchScreen
         UISupportedInterfaceOrientations:
