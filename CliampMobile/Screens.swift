@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 
 // ── Mobiele lijsten (radio favorieten / jellyfin / lokaal) ───────────────────
 struct MobileTrackListView: View {
@@ -14,6 +15,28 @@ struct MobileTrackListView: View {
     @ObservedObject private var thema = ThemeStore.shared
     @ObservedObject private var favorieten = FavoritesStore.shared
     @State private var toonSpeler = false
+    @State private var zoektekst = ""
+
+    /// Gefilterde lijst op titel, artiest en album (leeg = alles).
+    private func past(_ track: Track, bij q: String) -> Bool {
+        track.title.lowercased().contains(q)
+            || track.artist.lowercased().contains(q)
+            || (track.album?.lowercased().contains(q) ?? false)
+    }
+
+    private var zichtbaar: [Track] {
+        let q = zoektekst.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return tracks }
+        return tracks.filter { past($0, bij: q) }
+    }
+
+    /// Favorieten filteren mee met de zoekterm, anders blijft de sectie
+    /// volledig staan terwijl de lijst eronder leeg is.
+    private var zichtbareFavorieten: [Track] {
+        let q = zoektekst.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return favorieten.tracks }
+        return favorieten.tracks.filter { past($0, bij: q) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -25,6 +48,27 @@ struct MobileTrackListView: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .padding(.horizontal, 22)
+                if !tracks.isEmpty {
+                    HStack(spacing: 8) {
+                        Text("$ grep").font(Term.small).foregroundStyle(Term.green)
+                        TextField("zoek titel, artiest of album", text: $zoektekst)
+                            .font(Term.small).foregroundStyle(.white)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        if !zoektekst.isEmpty {
+                            Button { zoektekst = "" } label: {
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(Term.dim)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("wis zoekterm")
+                        }
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(Term.panel)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Term.faint, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .padding(.horizontal, 22)
+                }
                 if laden {
                     HStack(spacing: 10) {
                         ProgressView().tint(Term.green)
@@ -49,11 +93,11 @@ struct MobileTrackListView: View {
                     Spacer()
                 } else {
                     List {
-                        if toonFavorieten && !favorieten.tracks.isEmpty {
+                        if toonFavorieten && !zichtbareFavorieten.isEmpty {
                             Section {
-                                ForEach(Array(favorieten.tracks.enumerated()), id: \.element.id) { (i, track) in
+                                ForEach(Array(zichtbareFavorieten.enumerated()), id: \.element.id) { (i, track) in
                                     rij(track: track) {
-                                        player.play(queue: favorieten.tracks, at: i)
+                                        player.play(queue: zichtbareFavorieten, at: i)
                                         toonSpeler = true
                                     }
                                 }
@@ -62,9 +106,14 @@ struct MobileTrackListView: View {
                             }
                             .listRowBackground(Term.bg)
                         }
-                        ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
+                        if zichtbaar.isEmpty {
+                            Text("$ grep \"\(zoektekst)\" — 0 treffers")
+                                .font(Term.small).foregroundStyle(Term.faint)
+                                .listRowBackground(Term.bg)
+                        }
+                        ForEach(Array(zichtbaar.enumerated()), id: \.element.id) { (i, track) in
                             rij(track: track) {
-                                player.play(queue: tracks, at: i)
+                                player.play(queue: zichtbaar, at: i)
                                 toonSpeler = true
                             }
                         }
@@ -112,6 +161,23 @@ struct MobileTrackListView: View {
         .buttonStyle(.plain)
         .listRowSeparatorTint(Term.faint)
         .listRowBackground(Term.bg)
+        .contextMenu {
+            Section(track.title) {
+                if !track.artist.isEmpty { Text(track.artist) }
+                if let album = track.album, !album.isEmpty { Text(album) }
+                if let info = track.streamInfo {
+                    if let br = info.bitrateKbps, br > 0 { Text("\(br) kbps") }
+                    if let codec = info.codec, !codec.isEmpty { Text(codec) }
+                }
+                Text(track.source.rawValue.lowercased())
+            }
+            Button {
+                favorieten.toggle(track)
+            } label: {
+                Label(favorieten.isFavorite(track) ? "verwijder favoriet" : "maak favoriet",
+                      systemImage: favorieten.isFavorite(track) ? "star.slash" : "star.fill")
+            }
+        }
         .swipeActions(edge: .trailing) {
             Button {
                 favorieten.toggle(track)
@@ -410,6 +476,8 @@ struct MobileNowPlayingView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(favorieten.isFavorite(t) ? "verwijder favoriet" : "maak favoriet")
+                    AirPlayKnop()
+                        .frame(width: 28, height: 28)
                     Spacer()
                     slaapKnoppen
                 }
@@ -554,4 +622,18 @@ struct MobileSettingsView: View {
             }
         }
     }
+}
+
+
+// ── AirPlay: systeemknop (AVRoutePickerView) in SwiftUI ─────────────────────
+
+struct AirPlayKnop: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let picker = AVRoutePickerView()
+        picker.tintColor = UIColor(Term.dim)
+        picker.activeTintColor = UIColor(Term.green)
+        picker.accessibilityLabel = "AirPlay"
+        return picker
+    }
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
 }

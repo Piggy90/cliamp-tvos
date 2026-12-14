@@ -6,6 +6,18 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.11] - 2026-12-14
+
+### Added
+- Search in Jellyfin, local and radio lists: a `$ grep` field filters
+  live on title, artist and album (favorites section included).
+  No hits shows `$ grep "..." — 0 treffers`. Playback uses the
+  filtered list as queue.
+- Station info on long-press: context menu per row with title, artist
+  or genre, album, bitrate/codec when known, and favorite on/off.
+- AirPlay button (Apple's system route picker) on Now Playing, next
+  to the favorite star, tinted with the theme colours.
+
 ## [ios-v0.1.10] - 2026-12-14
 
 ### Added
