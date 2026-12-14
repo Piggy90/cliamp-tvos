@@ -108,13 +108,13 @@ final class StreamSpectrum: ObservableObject {
         }
         }
         var buffer = Data()
-        buffer.reserveCapacity(32768)
+        buffer.reserveCapacity(4096)
         do {
             for try await byte in bytes {
                 if Task.isCancelled { return }
                 buffer.append(byte)
                 bytesGezien += 1
-                if buffer.count >= 32768 {
+                if buffer.count >= 4096 {
                     decoder.voer(buffer)
                     buffer.removeAll(keepingCapacity: true)
                     diagnose = "bytes \(bytesGezien) | pkt \(pakkettenGezien) | blk \(buffersGezien) | st \(laatsteStatus)"
@@ -153,7 +153,10 @@ final class StreamSpectrum: ObservableObject {
             nieuw[band] = max(0, min(1, (db - 25) / 65))
         }
         for i in 0..<Self.bandAantal {
-            banden[i] = max(nieuw[i], banden[i] * 0.82)
+            // Demping beide kanten: snel omhoog, rustig omlaag.
+            banden[i] = nieuw[i] > banden[i]
+                ? banden[i] + (nieuw[i] - banden[i]) * 0.6
+                : banden[i] * 0.82
         }
     }
 }
