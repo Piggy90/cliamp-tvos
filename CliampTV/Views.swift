@@ -79,7 +79,7 @@ struct nowPlayingStrip: View {
                         TrackThumb(track: t)
                             .frame(width: 80, height: 80)
                             .clipShape(RoundedRectangle(cornerRadius: 10))
-                        SpectrumView(level: player.isPlaying ? player.audioLevel : 0, bars: 18)
+                        SpectrumView(level: player.isPlaying ? 1 : 0, bars: 18)
                             .frame(width: 340, height: 80)
                         Text(player.isPlaying ? "▶" : "❚❚").font(.system(size: 34, design: .monospaced)).foregroundStyle(Term.green)
                         VStack(alignment: .leading, spacing: 4) {
@@ -248,7 +248,7 @@ struct NowPlayingView: View {
                     }
                     Spacer()
                 }
-                SpectrumView(level: player.isPlaying ? player.audioLevel : 0, bars: 32)
+                SpectrumView(level: player.isPlaying ? 1 : 0, bars: 32)
                     .frame(height: 120)
                 progressBar
                 transportRow

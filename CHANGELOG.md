@@ -6,6 +6,13 @@ version becomes the release body).
 
 ## [Unreleased]
 
+### Fixed
+- Spectrum-meters gaten nu op "speelt er iets" (isPlaying) i.p.v.
+  het dode audioLevel dat sinds het verwijderen van de nep-puls
+  op 0 bleef staan. Gecorrigeerd door de andere agent
+  (cliamp-spectrum-gate.patch); tvOS-aanroepen idem.
+
+
 ### Added
 - Echt spectrum via een tweede verbinding: de stream wordt apart
   opgehaald, MP3/AAC gedecodeerd naar PCM (AudioFileStream +

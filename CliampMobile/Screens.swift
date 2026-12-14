@@ -529,7 +529,7 @@ struct MobileNowPlayingView: View {
                     // Geen echte art? Dan staat de brick meter in het vlak,
                     // zodat het geen leegte is.
                     if t.embeddedArtwork == nil && t.artworkURL == nil {
-                        BrickMeterView(level: player.isPlaying ? player.audioLevel : 0, columns: 18)
+                        BrickMeterView(level: player.isPlaying ? 1 : 0, columns: 18)
                             .padding(18)
                     }
                 }
@@ -551,7 +551,7 @@ struct MobileNowPlayingView: View {
                     }
                     Text(metaRegel).font(Term.tiny).foregroundStyle(Term.faint)
                 }
-                BrickMeterView(level: player.isPlaying ? player.audioLevel : 0, columns: 24)
+                BrickMeterView(level: player.isPlaying ? 1 : 0, columns: 24)
                     .frame(height: 90)
                 // Diagnostiek spectrum (verwijderen zodra de balken lopen)
                 Text(StreamSpectrum.shared.diagnose)
