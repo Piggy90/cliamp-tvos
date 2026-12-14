@@ -7,6 +7,13 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Echt spectrum op iOS: audio-tap (MTAudioProcessingTap) + FFT
+  (Accelerate) met 24 logaritmische banden van 40 Hz tot 16 kHz en
+  zachte val. De brick meter leest nu echte banden (bas links,
+  hoog rechts); de nep-puls (sinusgolf) is eruit. De analyzer zit
+  in Shared, tvOS-weergave volgt later.
+
+### Added
 - Siri / App Intents op iOS: "Speel <station> in Cliamp" zoekt in
   eigen stations en favorieten, daarna in Radio Browser, en speelt
   direct af; "Pauzeer Cliamp" pauzeert. Gedeelde PlayerEngine.shared

@@ -1,0 +1,119 @@
+import AVFoundation
+import Accelerate
+import MediaToolbox
+
+// Echt spectrum via MTAudioProcessingTap + FFT (Accelerate/vDSP).
+// De tap hangt aan het AVPlayerItem; per buffer rekenen we 24
+// logaritmische frequentiebanden uit en publiceren die op de main actor.
+@MainActor
+final class SpectrumAnalyzer: ObservableObject {
+    static let shared = SpectrumAnalyzer()
+    static let bandAantal = 24
+
+    @Published private(set) var banden: [Float] = Array(repeating: 0, count: bandAantal)
+    @Published private(set) var niveau: Float = 0
+
+    private var tap: MTAudioProcessingTap?
+    private let fftGrootte = 2048
+    private var venster: [Float]
+    private var fftSetup: FFTSetup?
+
+    init() {
+        venster = [Float](repeating: 0, count: fftGrootte)
+        vDSP_hann_window(&venster, vDSP_Length(fftGrootte), Int32(vDSP_HANN_NORM))
+        fftSetup = vDSP_create_fftsetup(vDSP_Length(log2(Double(fftGrootte))), FFTRadix(kFFTRadix2))
+    }
+
+    /// Hang de tap aan dit item. Aanroepen vóór replaceCurrentItem.
+    func koppel(aan item: AVPlayerItem) {
+        var callbacks = MTAudioProcessingTapCallbacks(
+            version: kMTAudioProcessingTapCallbacksVersion_0,
+            clientInfo: Unmanaged.passUnretained(self).toOpaque(),
+            init: { _, _, tapStorageOut in tapStorageOut.pointee = nil },
+            finalize: { _ in },
+            prepare: { _, _, _ in },
+            unprepare: { _ in },
+            process: { tap, numberFrames, _, bufferListInOut, numberFramesOut, _ in
+                // Audio ongemoeid doorgeven; alleen meekijken.
+                MTAudioProcessingTapGetSourceAudio(
+                    tap, numberFrames, bufferListInOut, nil, nil, numberFramesOut)
+                let analyzer = Unmanaged<SpectrumAnalyzer>.fromOpaque(
+                    MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
+                analyzer.verwerk(bufferListInOut, frames: Int(numberFrames))
+            })
+        var nieuweTap: MTAudioProcessingTap?
+        let status = MTAudioProcessingTapCreate(
+            kCFAllocatorDefault, &callbacks,
+            kMTAudioProcessingTapCreationFlag_PostEffects, &nieuweTap)
+        guard status == noErr, let nieuweTap else { return }
+        tap = nieuweTap
+
+        let params = AVMutableAudioMixInputParameters(track: nil)
+        params.audioTapProcessor = nieuweTap
+        let mix = AVMutableAudioMix()
+        mix.inputParameters = [params]
+        item.audioMix = mix
+    }
+
+    func stop() {
+        banden = Array(repeating: 0, count: Self.bandAantal)
+        niveau = 0
+    }
+
+    // Draait op de audio-thread: alleen rekenen, daarna naar main.
+    nonisolated private func verwerk(_ bufferList: UnsafeMutablePointer<AudioBufferList>, frames: Int) {
+        let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
+        guard let eerste = buffers.first, let data = eerste.mData else { return }
+        let kanalen = max(1, Int(eerste.mNumberChannels))
+        let samples = data.assumingMemoryBound(to: Float.self)
+        let aantal = min(frames, 2048)
+        var mono = [Float](repeating: 0, count: 2048)
+        for i in 0..<aantal {
+            var som: Float = 0
+            for k in 0..<kanalen { som += samples[i * kanalen + k] }
+            mono[i] = som / Float(kanalen)
+        }
+        Task { @MainActor [weak self] in
+            self?.analyseer(mono)
+        }
+    }
+
+    private func analyseer(_ samples: [Float]) {
+        guard let fftSetup else { return }
+        var gewindowd = [Float](repeating: 0, count: fftGrootte)
+        vDSP_vmul(samples, 1, venster, 1, &gewindowd, 1, vDSP_Length(fftGrootte))
+
+        var real = [Float](repeating: 0, count: fftGrootte / 2)
+        var imag = [Float](repeating: 0, count: fftGrootte / 2)
+        var split = DSPSplitComplex(realp: &real, imagp: &imag)
+        gewindowd.withUnsafeBufferPointer { buf in
+            buf.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: fftGrootte / 2) { complex in
+                vDSP_ctoz(complex, 2, &split, 1, vDSP_Length(fftGrootte / 2))
+            }
+        }
+        vDSP_fft_zrip(fftSetup, &split, 1, vDSP_Length(log2(Double(fftGrootte))), FFTDirection(FFT_FORWARD))
+
+        var magnitudes = [Float](repeating: 0, count: fftGrootte / 2)
+        vDSP_zvmags(&split, 1, &magnitudes, 1, vDSP_Length(fftGrootte / 2))
+
+        // Logaritmische banden van ~40 Hz tot ~16 kHz (44,1 kHz aangenomen).
+        let binHz = 44100.0 / Double(fftGrootte)
+        var nieuw = [Float](repeating: 0, count: Self.bandAantal)
+        for band in 0..<Self.bandAantal {
+            let fLaag = 40.0 * pow(16000.0 / 40.0, Double(band) / Double(Self.bandAantal))
+            let fHoog = 40.0 * pow(16000.0 / 40.0, Double(band + 1) / Double(Self.bandAantal))
+            let binLaag = max(1, Int(fLaag / binHz))
+            let binHoog = min(magnitudes.count - 1, max(binLaag + 1, Int(fHoog / binHz)))
+            var piek: Float = 0
+            for bin in binLaag..<binHoog { piek = max(piek, magnitudes[bin]) }
+            // Naar dB en normaliseren naar 0...1.
+            let db = 10 * log10(max(piek, 1e-9))
+            nieuw[band] = max(0, min(1, (db + 60) / 55))
+        }
+        // Zachte val: banden zakken rustig in plaats van te flikkeren.
+        for i in 0..<Self.bandAantal {
+            banden[i] = max(nieuw[i], banden[i] * 0.82)
+        }
+        niveau = banden.max() ?? 0
+    }
+}

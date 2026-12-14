@@ -102,28 +102,6 @@ final class PlayerEngine: ObservableObject {
         loadCurrent(autoplay: true, keepProgress: false)
     }
 
-    /// Visualizer-niveau: pulled door SpectrumView uit deze waarde.
-    /// Zonder audio-tap-API in de SDK loopt dit als rustige puls mee met
-    /// het afspeeltempo (zie SpectrumView), niet als echte spectrumanalyse.
-    private func startLevelPuls() {
-        levelTask?.cancel()
-        audioLevel = 0
-        levelTask = Task { [weak self] in
-            var t: Double = 0
-            while !Task.isCancelled {
-                guard let self else { return }
-                if self.isPlaying {
-                    t += 0.25
-                    let v = 0.45 + 0.35 * sin(t) + 0.15 * sin(t * 2.7)
-                    self.audioLevel = Float(max(0.05, min(0.95, v)))
-                } else {
-                    self.audioLevel = 0
-                }
-                try? await Task.sleep(nanoseconds: 120_000_000)
-            }
-        }
-    }
-
     func loadCurrent(autoplay: Bool, keepProgress: Bool = true) {
         guard let track = currentTrack else { return }
         if autoplay { RecentStore.shared.noteer(track) }
@@ -131,7 +109,7 @@ final class PlayerEngine: ObservableObject {
         streamInfo = track.streamInfo
         startICYProbe(for: track)
         let item = AVPlayerItem(url: OfflineStore.shared.lokaleURL(track) ?? track.streamURL)
-        startLevelPuls()
+        SpectrumAnalyzer.shared.koppel(aan: item)
         player.replaceCurrentItem(with: item)
         // Koppel meteen aan de nieuwe item-lengte.
         duration = track.duration ?? 0
@@ -241,6 +219,7 @@ final class PlayerEngine: ObservableObject {
                         self.wachtSinds = Date()
                         if let track = self.currentTrack {
                             let item = AVPlayerItem(url: OfflineStore.shared.lokaleURL(track) ?? track.streamURL)
+                            SpectrumAnalyzer.shared.koppel(aan: item)
                             self.player.replaceCurrentItem(with: item)
                             self.observeItemEnd(item)
                             self.player.play()
@@ -367,6 +346,7 @@ final class PlayerEngine: ObservableObject {
         wachtSinds = nil
         reconnectPogingen = 0
         statusRegel = nil
+        SpectrumAnalyzer.shared.stop()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
     func resume() { player.play(); isPlaying = true; updateNowPlayingInfo() }
