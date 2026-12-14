@@ -123,6 +123,7 @@ final class PlayerEngine: ObservableObject {
 
     func loadCurrent(autoplay: Bool, keepProgress: Bool = true) {
         guard let track = currentTrack else { return }
+        if autoplay { RecentStore.shared.noteer(track) }
         nuSpeelt = nil
         streamInfo = track.streamInfo
         startICYProbe(for: track)
@@ -228,6 +229,9 @@ final class PlayerEngine: ObservableObject {
                 if self.isPlaying, self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
                     if self.wachtSinds == nil { self.wachtSinds = Date() }
                     let wacht = Date().timeIntervalSince(self.wachtSinds!)
+                    if wacht > 10, let nuTrack = self.currentTrack {
+                        DodeStreamsStore.shared.markeer(nuTrack)
+                    }
                     if self.currentTrack?.source == .radio, wacht > 10, self.reconnectPogingen < 5 {
                         self.reconnectPogingen += 1
                         self.statusRegel = "verbinding weg — opnieuw verbinden (poging \(self.reconnectPogingen))"
@@ -246,6 +250,9 @@ final class PlayerEngine: ObservableObject {
                     if self.player.timeControlStatus == .playing {
                         self.reconnectPogingen = 0
                         self.statusRegel = nil
+                        if let nuTrack = self.currentTrack {
+                            DodeStreamsStore.shared.wis(nuTrack)
+                        }
                     }
                 }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)

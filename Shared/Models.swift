@@ -226,3 +226,65 @@ final class EigenStationsStore: ObservableObject {
         }
     }
 }
+
+
+/// Recent gespeeld: laatste 20 tracks, nieuwste eerst, zonder duplicaten.
+@MainActor
+final class RecentStore: ObservableObject {
+    static let shared = RecentStore()
+    @Published private(set) var recent: [FavoriteTrack] = []
+    private let key = "cliamp.recent"
+    private let maxAantal = 20
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: key),
+           let lijst = try? JSONDecoder().decode([FavoriteTrack].self, from: data) {
+            recent = lijst
+        }
+    }
+
+    var tracks: [Track] { recent.compactMap { $0.track } }
+
+    func noteer(_ track: Track) {
+        recent.removeAll { $0.id == track.id }
+        recent.insert(FavoriteTrack(track: track), at: 0)
+        if recent.count > maxAantal { recent = Array(recent.prefix(maxAantal)) }
+        if let data = try? JSONEncoder().encode(recent) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+}
+
+/// Stations die niet wilden starten, met tijdstip. Na 7 dagen vervalt
+/// de markering vanzelf; opnieuw proberen mag altijd.
+@MainActor
+final class DodeStreamsStore: ObservableObject {
+    static let shared = DodeStreamsStore()
+    @Published private(set) var dood: [String: Date] = [:]
+    private let key = "cliamp.dodeStreams"
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: key),
+           let dict = try? JSONDecoder().decode([String: Date].self, from: data) {
+            dood = dict.filter { Date().timeIntervalSince($0.value) < 7 * 24 * 3600 }
+        }
+    }
+
+    func isDood(_ track: Track) -> Bool { dood[track.id] != nil }
+
+    func markeer(_ track: Track) {
+        dood[track.id] = Date()
+        bewaar()
+    }
+
+    func wis(_ track: Track) {
+        dood.removeValue(forKey: track.id)
+        bewaar()
+    }
+
+    private func bewaar() {
+        if let data = try? JSONEncoder().encode(dood) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+}

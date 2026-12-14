@@ -7,6 +7,15 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- tvOS parity with iOS: radio list gets eigen stations, favorites
+  (★) and recent played sections on top, with "✘ startte niet" for
+  stations that recently failed to start. Now Playing gains a
+  favorite button (★/☆), a sleep-timer button (☾, 30 min or off),
+  the "nu: …" ICY line and the buffer/reconnect status line.
+  Own stations can be played on tvOS if added on iOS; adding one
+  with the remote is deliberately not built.
+
+### Added
 - Queue UI on Now Playing: shuffle (`⇄`/`⇄*`) and repeat
   (`↺`/`↺*`/`↺¹`) glyph buttons next to the star/AirPlay row, green
   when on, with VoiceOver labels. Below the transport keys, a

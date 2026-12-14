@@ -105,6 +105,10 @@ struct nowPlayingStrip: View {
 // ── Lijstscherm (radio / lokaal / jellyfin) ──────────────────────────────────
 struct TrackListView: View {
     @ObservedObject var player: PlayerEngine
+    @ObservedObject private var favorieten = FavoritesStore.shared
+    @ObservedObject private var recent = RecentStore.shared
+    @ObservedObject private var eigen = EigenStationsStore.shared
+    @ObservedObject private var dodeStreams = DodeStreamsStore.shared
     @Binding var tab: Int
     var title: String
     var prompt: String
@@ -125,6 +129,27 @@ struct TrackListView: View {
                     .padding(.top, 40)
             } else {
                 List {
+                    if isLive && !eigen.tracks.isEmpty {
+                        Section("eigen stations") {
+                            ForEach(Array(eigen.tracks.enumerated()), id: \.element.id) { (i, track) in
+                                rij(track: track, queue: eigen.tracks, index: i)
+                            }
+                        }
+                    }
+                    if isLive && !favorieten.tracks.isEmpty {
+                        Section("favorieten") {
+                            ForEach(Array(favorieten.tracks.enumerated()), id: \.element.id) { (i, track) in
+                                rij(track: track, queue: favorieten.tracks, index: i)
+                            }
+                        }
+                    }
+                    if isLive && !recent.tracks.isEmpty {
+                        Section("recent gespeeld") {
+                            ForEach(Array(recent.tracks.enumerated()), id: \.element.id) { (i, track) in
+                                rij(track: track, queue: recent.tracks, index: i)
+                            }
+                        }
+                    }
                     ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
                         Button {
                             player.play(queue: tracks, at: i)
@@ -136,7 +161,12 @@ struct TrackListView: View {
                                     .frame(width: 64, height: 64)
                                     .clipShape(RoundedRectangle(cornerRadius: 8))
                                 Text(track.title).font(Term.font).foregroundStyle(.white)
-                                Text(track.artist).font(Term.small).foregroundStyle(Term.dim)
+                                Text(dodeStreams.isDood(track) ? "✘ startte niet" : track.artist)
+                                    .font(Term.small)
+                                    .foregroundStyle(dodeStreams.isDood(track) ? Term.amber : Term.dim)
+                                if favorieten.isFavorite(track) {
+                                    Text("★").foregroundStyle(Term.amber)
+                                }
                                 Spacer()
                                 if player.currentTrack?.id == track.id {
                                     Text(player.isPlaying ? "▶ speelt" : "❚❚ gepauzeerd")
@@ -161,11 +191,38 @@ struct TrackListView: View {
         .background(Term.bg)
         .onExitCommand { tab = -1 }
     }
+
+    @ViewBuilder
+    private func rij(track: Track, queue: [Track], index: Int) -> some View {
+        Button {
+            player.play(queue: queue, at: index)
+            NotificationCenter.default.post(name: .cliampOpenNowPlaying, object: nil)
+        } label: {
+            HStack(spacing: 20) {
+                Text("★").font(Term.small).foregroundStyle(Term.amber)
+                Text(track.title).font(Term.font).foregroundStyle(.white)
+                Text(dodeStreams.isDood(track) ? "✘ startte niet" : track.artist)
+                    .font(Term.small)
+                    .foregroundStyle(dodeStreams.isDood(track) ? Term.amber : Term.dim)
+                Spacer()
+                if player.currentTrack?.id == track.id {
+                    Text(player.isPlaying ? "▶ speelt" : "❚❚ gepauzeerd")
+                        .font(Term.small).foregroundStyle(Term.amber)
+                } else {
+                    Text("LIVE").font(Term.small).foregroundStyle(Term.faint)
+                }
+            }
+            .padding(.vertical, 8)
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(Term.panel)
+    }
 }
 
 // ── Now-playing scherm: groot, rustig, terminal ─────────────────────────────
 struct NowPlayingView: View {
     @ObservedObject var player: PlayerEngine
+    @ObservedObject private var favorieten = FavoritesStore.shared
     @Binding var tab: Int
     @FocusState private var focus: Int?
 
@@ -182,6 +239,12 @@ struct NowPlayingView: View {
                             .font(Term.small).foregroundStyle(Term.faint)
                         Text(player.isPlaying ? "▶ aan het spelen…" : "❚❚ gepauzeerd")
                             .font(Term.font).foregroundStyle(Term.green)
+                        if let nu = player.nuSpeelt, !nu.isEmpty {
+                            Text("nu: \(nu)").font(Term.font).foregroundStyle(Term.green)
+                        }
+                        if let status = player.statusRegel {
+                            Text("$ \(status)").font(Term.font).foregroundStyle(Term.amber)
+                        }
                     }
                     Spacer()
                 }
@@ -249,6 +312,18 @@ struct NowPlayingView: View {
             transportButton(tag: 2, label: ">>|", hint: "volgende") { player.next() }
             transportButton(tag: 3, label: player.shuffleOn ? "⇄*" : "⇄", hint: "shuffle") { player.shuffleOn.toggle() }
             transportButton(tag: 4, label: repeatLabel, hint: "herhaal") { player.cycleRepeat() }
+            if let t = player.currentTrack {
+                transportButton(tag: 5,
+                                label: favorieten.isFavorite(t) ? "★" : "☆",
+                                hint: favorieten.isFavorite(t) ? "favoriet" : "maak favoriet") {
+                    favorieten.toggle(t)
+                }
+            }
+            transportButton(tag: 6,
+                            label: player.sleepRemaining != nil ? "☾*" : "☾",
+                            hint: player.sleepRemaining != nil ? "slaap uit" : "slaap 30m") {
+                player.setSleepTimer(minutes: player.sleepRemaining != nil ? nil : 30)
+            }
         }
     }
 
