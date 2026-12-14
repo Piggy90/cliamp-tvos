@@ -13,6 +13,8 @@ final class StreamSpectrum: ObservableObject {
     static let bandAantal = 24
 
     @Published private(set) var banden: [Float] = Array(repeating: 0, count: bandAantal)
+    private var doelBanden: [Float] = Array(repeating: 0, count: bandAantal)
+    private var interpolatieTaak: Task<Void, Never>?
     @Published private(set) var diagnose: String = "nog geen blokken"
     private(set) var buffersGezien = 0
     private(set) var bytesGezien = 0
@@ -44,6 +46,7 @@ final class StreamSpectrum: ObservableObject {
     func start(url: URL) {
         stop()
         if echtAan {
+            startInterpolatie()
             taak = Task { [weak self] in
                 await self?.meet(url: url)
             }
@@ -52,10 +55,33 @@ final class StreamSpectrum: ObservableObject {
         }
     }
 
+    // Weergave los van de meting: 30x per seconde naar de doelwaarde glijden.
+    private func startInterpolatie() {
+        interpolatieTaak?.cancel()
+        interpolatieTaak = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                var nieuw = self.banden
+                for i in 0..<Self.bandAantal {
+                    // Doel zakt langzaam weg als er geen meting meer komt.
+                    self.doelBanden[i] *= 0.97
+                    let doel = self.doelBanden[i]
+                    nieuw[i] = doel > nieuw[i]
+                        ? nieuw[i] + (doel - nieuw[i]) * 0.45
+                        : nieuw[i] + (doel - nieuw[i]) * 0.18
+                }
+                self.banden = nieuw
+                try? await Task.sleep(nanoseconds: 33_000_000)
+            }
+        }
+    }
+
     func stop() {
         taak?.cancel(); taak = nil
         pulsTaak?.cancel(); pulsTaak = nil
+        interpolatieTaak?.cancel(); interpolatieTaak = nil
         banden = Array(repeating: 0, count: Self.bandAantal)
+        doelBanden = Array(repeating: 0, count: Self.bandAantal)
     }
 
     // Nep-puls voor databesparing: rustige golf, geen extra verbinding.
@@ -153,10 +179,7 @@ final class StreamSpectrum: ObservableObject {
             nieuw[band] = max(0, min(1, (db - 25) / 65))
         }
         for i in 0..<Self.bandAantal {
-            // Demping beide kanten: snel omhoog, rustig omlaag.
-            banden[i] = nieuw[i] > banden[i]
-                ? banden[i] + (nieuw[i] - banden[i]) * 0.6
-                : banden[i] * 0.82
+            doelBanden[i] = max(nieuw[i], doelBanden[i] * 0.82)
         }
     }
 }
