@@ -16,7 +16,7 @@ struct CliampMobileApp: App {
 }
 
 struct MobileRootView: View {
-    @StateObject private var player = PlayerEngine()
+    @StateObject private var player = PlayerEngine.shared
     @StateObject private var thema = ThemeStore.shared
     @State private var tab = 0
     @State private var radioTracks: [Track] = Providers.defaultStations.map { $0.track }

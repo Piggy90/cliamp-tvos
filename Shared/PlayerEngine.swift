@@ -7,6 +7,9 @@ import UIKit
 // AVPlayer speelt http-streams (radio/Jellyfin) en lokale bestanden.
 @MainActor
 final class PlayerEngine: ObservableObject {
+    /// Gedeelde instantie, zodat Siri/App Intents dezelfde speler
+    /// bedienen als de UI.
+    static let shared = PlayerEngine()
     @Published var queue: [Track] = []
     @Published var currentIndex: Int = -1
     @Published var isPlaying: Bool = false

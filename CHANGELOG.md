@@ -7,6 +7,13 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Siri / App Intents op iOS: "Speel <station> in Cliamp" zoekt in
+  eigen stations en favorieten, daarna in Radio Browser, en speelt
+  direct af; "Pauzeer Cliamp" pauzeert. Gedeelde PlayerEngine.shared
+  zodat Siri dezelfde speler bedient als de UI. Werkt na één keer
+  de app openen na installatie.
+
+### Added
 - Songteksten op iOS: "tekst"-knop in Now Playing bij Jellyfin-tracks
   haalt de lyrics van de server (`/Audio/<id>/Lyrics`) in een
   terminal-sheet; zonder songtekst op de server staat er eerlijk
