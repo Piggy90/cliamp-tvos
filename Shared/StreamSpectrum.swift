@@ -138,7 +138,7 @@ final class StreamSpectrum: ObservableObject {
             var piek: Float = 0
             for bin in binLaag..<binHoog { piek = max(piek, magnitudes[bin]) }
             let db = 10 * log10(max(piek, 1e-9))
-            nieuw[band] = max(0, min(1, (db + 60) / 55))
+            nieuw[band] = max(0, min(1, (db - 25) / 65))
         }
         for i in 0..<Self.bandAantal {
             banden[i] = max(nieuw[i], banden[i] * 0.82)
