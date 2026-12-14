@@ -12,8 +12,14 @@ final class SpectrumAnalyzer: ObservableObject {
 
     @Published private(set) var banden: [Float] = Array(repeating: 0, count: bandAantal)
     @Published private(set) var niveau: Float = 0
+    /// Diagnostiek: aantal buffers dat de tap heeft gezien + laatste formaat.
+    /// Alleen voor meten op het toestel; mag weg zodra het spectrum loopt.
+    @Published private(set) var diagnose: String = "nog geen buffers"
 
     private var tap: MTAudioProcessingTap?
+    // Formaat van de tap-audio, gezet in de prepare-callback.
+    nonisolated(unsafe) var formaat: AudioStreamBasicDescription?
+    nonisolated(unsafe) var buffersGezien = 0
     private let fftGrootte = 2048
     private var venster: [Float]
     private var fftSetup: FFTSetup?
@@ -31,7 +37,11 @@ final class SpectrumAnalyzer: ObservableObject {
             clientInfo: Unmanaged.passUnretained(self).toOpaque(),
             init: { _, clientInfo, tapStorageOut in tapStorageOut.pointee = clientInfo },
             finalize: { _ in },
-            prepare: { _, _, _ in },
+            prepare: { tap, _, processingFormat in
+                let analyzer = Unmanaged<SpectrumAnalyzer>.fromOpaque(
+                    MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
+                analyzer.formaat = processingFormat.pointee
+            },
             unprepare: { _ in },
             process: { tap, numberFrames, _, bufferListInOut, numberFramesOut, _ in
                 // Audio ongemoeid doorgeven; alleen meekijken.
@@ -68,20 +78,57 @@ final class SpectrumAnalyzer: ObservableObject {
 
     // Draait op de audio-thread: alleen rekenen, daarna naar main.
     nonisolated private func verwerk(_ bufferList: UnsafeMutablePointer<AudioBufferList>, frames: Int) {
+        buffersGezien += 1
         let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
-        guard let eerste = buffers.first, let data = eerste.mData else { return }
-        let kanalen = max(1, Int(eerste.mNumberChannels))
-        let samples = data.assumingMemoryBound(to: Float.self)
+        guard let eerste = buffers.first, eerste.mData != nil else { return }
         let aantal = min(frames, 2048)
         var mono = [Float](repeating: 0, count: 2048)
-        for i in 0..<aantal {
-            var som: Float = 0
-            for k in 0..<kanalen { som += samples[i * kanalen + k] }
-            mono[i] = som / Float(kanalen)
+        let isFloat = (formaat?.mFormatFlags ?? 0) & kAudioFormatFlagIsFloat != 0
+        let bits = formaat?.mBitsPerChannel ?? 32
+        // Planar: één buffer per kanaal. Interleaved: één buffer, kanalen erin.
+        if buffers.count > 1 {
+            for buffer in buffers {
+                guard let data = buffer.mData else { continue }
+                for i in 0..<aantal {
+                    mono[i] += leesSample(data, index: i, isFloat: isFloat, bits: bits)
+                        / Float(buffers.count)
+                }
+            }
+        } else {
+            let kanalen = max(1, Int(eerste.mNumberChannels))
+            guard let data = eerste.mData else { return }
+            for i in 0..<aantal {
+                var som: Float = 0
+                for k in 0..<kanalen {
+                    som += leesSample(data, index: i * kanalen + k, isFloat: isFloat, bits: bits)
+                }
+                mono[i] = som / Float(kanalen)
+            }
         }
         Task { @MainActor [weak self] in
-            self?.analyseer(mono)
+            guard let self else { return }
+            self.analyseer(mono)
+            // Elke ~30e callback de diagnostiek bijwerken (geen hoofdstroom).
+            if self.buffersGezien % 30 == 0 {
+                let f = self.formaat
+                self.diagnose = "buffers \(self.buffersGezien) | "
+                    + "formaat: \(f?.mBitsPerChannel ?? 0)bit \(f.map { ($0.mFormatFlags & kAudioFormatFlagIsFloat) != 0 ? "float" : "int" } ?? "?") \(f?.mChannelsPerFrame ?? 0)ch \(f.map { String($0.mSampleRate) } ?? "?")Hz"
+            }
         }
+    }
+
+    nonisolated private func leesSample(_ data: UnsafeMutableRawPointer, index: Int,
+                                        isFloat: Bool, bits: UInt32) -> Float {
+        if isFloat {
+            return data.assumingMemoryBound(to: Float.self)[index]
+        }
+        if bits == 16 {
+            return Float(data.assumingMemoryBound(to: Int16.self)[index]) / 32768
+        }
+        if bits == 32 {
+            return Float(data.assumingMemoryBound(to: Int32.self)[index]) / 2147483648
+        }
+        return 0
     }
 
     private func analyseer(_ samples: [Float]) {

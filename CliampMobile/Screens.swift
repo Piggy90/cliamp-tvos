@@ -553,6 +553,9 @@ struct MobileNowPlayingView: View {
                 }
                 BrickMeterView(level: player.isPlaying ? player.audioLevel : 0, columns: 24)
                     .frame(height: 90)
+                // Diagnostiek spectrum (verwijderen zodra de balken lopen)
+                Text(SpectrumAnalyzer.shared.diagnose)
+                    .font(Term.tiny).foregroundStyle(Term.dim)
                 HStack {
                     Text(termTime(player.progress)).font(Term.small).foregroundStyle(Term.dim)
                     Spacer()
