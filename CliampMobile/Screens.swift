@@ -515,7 +515,8 @@ struct MobileNowPlayingView: View {
     }
 
     var body: some View {
-        VStack(spacing: 24) {
+        ScrollView {
+        VStack(spacing: 14) {
             HStack {
                 Text("$ now playing").font(.system(size: 22, weight: .bold, design: .monospaced)).foregroundStyle(Term.green)
                 Spacer()
@@ -533,7 +534,7 @@ struct MobileNowPlayingView: View {
                             .padding(18)
                     }
                 }
-                .frame(width: 260, height: 260)
+                .frame(width: 200, height: 200)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Term.faint, lineWidth: 1))
                 VStack(spacing: 6) {
@@ -552,10 +553,7 @@ struct MobileNowPlayingView: View {
                     Text(metaRegel).font(Term.tiny).foregroundStyle(Term.faint)
                 }
                 BrickMeterView(level: player.isPlaying ? 1 : 0, columns: 24)
-                    .frame(height: 90)
-                // Diagnostiek spectrum (verwijderen zodra de balken lopen)
-                Text(StreamSpectrum.shared.diagnose)
-                    .font(Term.tiny).foregroundStyle(Term.dim)
+                    .frame(height: 70)
                 HStack {
                     Text(termTime(player.progress)).font(Term.small).foregroundStyle(Term.dim)
                     Spacer()
@@ -591,7 +589,7 @@ struct MobileNowPlayingView: View {
                                 }
                             }
                         }
-                        .frame(maxHeight: 140)
+                        .frame(maxHeight: 100)
                     }
                 }
                 HStack(spacing: 12) {
@@ -658,9 +656,9 @@ struct MobileNowPlayingView: View {
                 }
                 Spacer()
             }
-            Spacer()
         }
         .padding(24)
+        }
         .background(Term.bg)
         .sheet(isPresented: $toonLyrics) {
             VStack(alignment: .leading, spacing: 16) {

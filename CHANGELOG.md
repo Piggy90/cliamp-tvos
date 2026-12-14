@@ -6,6 +6,13 @@ version becomes the release body).
 
 ## [Unreleased]
 
+### Changed
+- Now Playing compacter op iOS: artwork 260 -> 200pt, meter
+  90 -> 70pt, wachtrij max 140 -> 100pt, tussenruimte 24 -> 14pt.
+  Het hele scherm is scrollbaar als vangnet, maar past normaal
+  in één beeld. Spectrum-diagnose-regel verwijderd.
+
+
 ### Fixed
 - Spectrum-meting leest de stream nu in grotere brokken
   (32768 bytes) en slaat analysepogingen over zolang een
