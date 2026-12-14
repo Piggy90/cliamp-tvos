@@ -23,6 +23,15 @@ final class PlayerEngine: ObservableObject {
     /// Bitrate/codec van de huidige stream, uit ICY-headers of de
     /// Radio Browser-lijst. Voor de `128 kbps · mp3 · live`-regel.
     @Published var streamInfo: StreamInfo?
+    /// Terminal-statusregel: "bufferen…", "verbinding weg — opnieuw
+    /// verbinden (poging 2)" of nil als alles speelt.
+    @Published var statusRegel: String?
+    private var statusTask: Task<Void, Never>?
+    private var wachtSinds: Date?
+    private var reconnectPogingen = 0
+    /// Laatst gehoorde ICY-titel per station-id ("eerder gehoord").
+    @Published var eerderGehoord: [String: String] =
+        UserDefaults.standard.dictionary(forKey: "cliamp.eerderGehoord") as? [String: String] ?? [:]
     /// Slaaptimer: resterende seconden, nil = uit. In de laatste
     /// 30 seconden fade het volume weg, daarna pauzeert de speler.
     @Published var sleepRemaining: TimeInterval?
@@ -124,6 +133,10 @@ final class PlayerEngine: ObservableObject {
         duration = track.duration ?? 0
         progress = keepProgress ? progress : 0
         if autoplay { player.play(); isPlaying = true } else { isPlaying = false }
+        reconnectPogingen = 0
+        wachtSinds = nil
+        statusRegel = autoplay ? "bufferen…" : nil
+        startStatusBewaking()
         observeItemEnd(item)
         updateNowPlayingInfo()
     }
@@ -189,6 +202,9 @@ final class PlayerEngine: ObservableObject {
                                 await MainActor.run { [weak self] in
                                     guard let self, self.currentTrack?.id == trackId, self.nuSpeelt != titel else { return }
                                     self.nuSpeelt = titel
+                                    self.eerderGehoord[trackId] = titel
+                                    UserDefaults.standard.set(self.eerderGehoord,
+                                                              forKey: "cliamp.eerderGehoord")
                                     self.updateNowPlayingInfo()
                                 }
                             }
@@ -199,6 +215,41 @@ final class PlayerEngine: ObservableObject {
                 }
             }
             } catch { /* stream gestopt of taak geannuleerd */ }
+        }
+    }
+
+    /// Kijkt elke seconde naar de speler: bufferen tonen, en bij radio
+    /// na 10 seconden wachten opnieuw verbinden (max 5 pogingen).
+    private func startStatusBewaking() {
+        statusTask?.cancel()
+        statusTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                if self.isPlaying, self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
+                    if self.wachtSinds == nil { self.wachtSinds = Date() }
+                    let wacht = Date().timeIntervalSince(self.wachtSinds!)
+                    if self.currentTrack?.source == .radio, wacht > 10, self.reconnectPogingen < 5 {
+                        self.reconnectPogingen += 1
+                        self.statusRegel = "verbinding weg — opnieuw verbinden (poging \(self.reconnectPogingen))"
+                        self.wachtSinds = Date()
+                        if let track = self.currentTrack {
+                            let item = AVPlayerItem(url: track.streamURL)
+                            self.player.replaceCurrentItem(with: item)
+                            self.observeItemEnd(item)
+                            self.player.play()
+                        }
+                    } else if self.reconnectPogingen == 0 {
+                        self.statusRegel = "bufferen…"
+                    }
+                } else {
+                    self.wachtSinds = nil
+                    if self.player.timeControlStatus == .playing {
+                        self.reconnectPogingen = 0
+                        self.statusRegel = nil
+                    }
+                }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
         }
     }
 
@@ -302,6 +353,10 @@ final class PlayerEngine: ObservableObject {
         nuSpeelt = nil
         streamInfo = nil
         setSleepTimer(minutes: nil)
+        statusTask?.cancel()
+        wachtSinds = nil
+        reconnectPogingen = 0
+        statusRegel = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
     func resume() { player.play(); isPlaying = true; updateNowPlayingInfo() }

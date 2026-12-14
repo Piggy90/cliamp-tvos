@@ -6,7 +6,22 @@ version becomes the release body).
 
 ## [Unreleased]
 
-## [ios-v0.1.12] - 2026-12-14
+## [ios-v0.1.13] - 2026-12-14
+
+### Added
+- Buffer indicator: `$ bufferen…` in Now Playing while a stream
+  starts or stalls, gone as soon as it plays.
+- Auto-reconnect for radio: a stream hanging longer than 10 seconds
+  reconnects by itself, with status line
+  `$ verbinding weg — opnieuw verbinden (poging N)`. Maximum 5 tries.
+- Earlier heard: the last ICY title per station is kept and shown in
+  the long-press menu as "eerder: …".
+
+### Fixed
+- Mini-player close (x) now really stops playback (see 0.1.12 below;
+  folded into this release).
+
+## [ios-v0.1.12] - 2026-12-14 (folded into ios-v0.1.13)
 
 ### Fixed
 - Mini-player close (x) now really stops playback: pauses, empties

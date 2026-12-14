@@ -69,7 +69,7 @@ targets:
       properties:
         CFBundleDisplayName: Cliamp
         CFBundleName: Cliamp
-        CFBundleShortVersionString: "0.1.12"
+        CFBundleShortVersionString: "0.1.13"
         CFBundleVersion: "1"
         UILaunchStoryboardName: LaunchScreen
         UISupportedInterfaceOrientations:
@@ -91,7 +91,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hobbithole.cliampMobile
         PRODUCT_NAME: Cliamp
-        MARKETING_VERSION: "0.1.12"
+        MARKETING_VERSION: "0.1.13"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: CliampMobile/Info.plist
         GENERATE_INFOPLIST_FILE: NO

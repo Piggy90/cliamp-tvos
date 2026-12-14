@@ -169,6 +169,9 @@ struct MobileTrackListView: View {
                     if let br = info.bitrateKbps, br > 0 { Text("\(br) kbps") }
                     if let codec = info.codec, !codec.isEmpty { Text(codec) }
                 }
+                if let eerder = player.eerderGehoord[track.id] {
+                    Text("eerder: \(eerder)")
+                }
                 Text(track.source.rawValue.lowercased())
             }
             Button {
@@ -453,6 +456,9 @@ struct MobileNowPlayingView: View {
                         Text("nu: \(nu)").font(Term.small).foregroundStyle(Term.green)
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
+                    }
+                    if let status = player.statusRegel {
+                        Text("$ \(status)").font(Term.small).foregroundStyle(Term.amber)
                     }
                     Text(metaRegel).font(Term.tiny).foregroundStyle(Term.faint)
                 }
