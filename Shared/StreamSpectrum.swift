@@ -82,7 +82,7 @@ final class StreamSpectrum: ObservableObject {
                 guard let self else { return }
                 self.pakkettenGezien += Int(aantal)
                 self.laatsteStatus = status
-                self.diagnose = "bytes \(self.bytesGezien) | pakketten \(self.pakkettenGezien) | blokken \(self.buffersGezien) | status \(status)"
+                self.diagnose = "pkt \(self.pakkettenGezien) | blk \(self.buffersGezien) | st \(status)"
             }
         }) { [weak self] samples in
             Task { @MainActor [weak self] in
@@ -101,7 +101,7 @@ final class StreamSpectrum: ObservableObject {
                 buffer.append(byte)
                 bytesGezien += 1
                 if bytesGezien % 65536 == 0 {
-                    diagnose = "bytes \(bytesGezien) | blokken \(buffersGezien)"
+                    diagnose = "bytes \(bytesGezien) | pkt \(pakkettenGezien) | blk \(buffersGezien) | st \(laatsteStatus)"
                 }
                 if buffer.count >= 8192 {
                     decoder.voer(buffer)
@@ -203,7 +203,10 @@ final class StreamDecoder {
     private func pakketten(_ aantal: UInt32, bytes: UnsafeRawPointer,
                            beschrijvingen: UnsafeMutablePointer<AudioStreamPacketDescription>?,
                            totaalBytes: UInt32) {
-        guard let converter, let bronFormaat else { return }
+        guard let converter, let bronFormaat else {
+            onPakketten(aantal, -999)
+            return
+        }
         var context = ConverterContext(bytes: bytes, aantal: aantal, beschrijvingen: beschrijvingen,
                                        totaalBytes: totaalBytes, kanalen: bronFormaat.mChannelsPerFrame)
         var uit = [Float](repeating: 0, count: 8192)
