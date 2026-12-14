@@ -560,6 +560,34 @@ struct MobileNowPlayingView: View {
                     MechKey(titel: player.isPlaying ? "pauze" : "speel", gevuld: true) { player.togglePlayPause() }
                     MechKey(titel: ">>|", label: "volgende") { player.next() }
                 }
+                if player.queue.count > 1 {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("$ queue (\(player.currentIndex + 1)/\(player.queue.count))")
+                            .font(Term.small).foregroundStyle(Term.green)
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 2) {
+                                ForEach(Array(player.queue.enumerated()), id: \.element.id) { (i, qt) in
+                                    Button {
+                                        player.play(queue: player.queue, at: i)
+                                    } label: {
+                                        HStack(spacing: 8) {
+                                            Text(i == player.currentIndex ? "▶" : " ")
+                                                .font(Term.small).foregroundStyle(Term.amber)
+                                            Text(qt.title).font(Term.small)
+                                                .foregroundStyle(i == player.currentIndex ? .white : Term.dim)
+                                                .lineLimit(1)
+                                            Spacer()
+                                            Text(qt.artist).font(Term.tiny).foregroundStyle(Term.faint)
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 140)
+                    }
+                }
                 HStack(spacing: 12) {
                     Button { favorieten.toggle(t) } label: {
                         Image(systemName: favorieten.isFavorite(t) ? "star.fill" : "star")
@@ -570,6 +598,21 @@ struct MobileNowPlayingView: View {
                     .accessibilityLabel(favorieten.isFavorite(t) ? "verwijder favoriet" : "maak favoriet")
                     AirPlayKnop()
                         .frame(width: 28, height: 28)
+                    Button { player.shuffleOn.toggle() } label: {
+                        Text(player.shuffleOn ? "⇄*" : "⇄")
+                            .font(Term.font)
+                            .foregroundStyle(player.shuffleOn ? Term.green : Term.dim)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(player.shuffleOn ? "shuffle aan" : "shuffle uit")
+                    Button { player.cycleRepeat() } label: {
+                        Text(player.repeatMode == .one ? "↺¹" : (player.repeatMode == .all ? "↺*" : "↺"))
+                            .font(Term.font)
+                            .foregroundStyle(player.repeatMode == .off ? Term.dim : Term.green)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(player.repeatMode == .one ? "herhaal één"
+                                        : (player.repeatMode == .all ? "herhaal alles" : "herhaal uit"))
                     Spacer()
                     slaapKnoppen
                 }

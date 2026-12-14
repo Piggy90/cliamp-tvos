@@ -7,6 +7,16 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Queue UI on Now Playing: shuffle (`⇄`/`⇄*`) and repeat
+  (`↺`/`↺*`/`↺¹`) glyph buttons next to the star/AirPlay row, green
+  when on, with VoiceOver labels. Below the transport keys, a
+  `$ queue (current/total)` list (max 140pt, scrollable) appears
+  whenever the queue has more than one item; the current track is
+  marked with ▶ and tapping a row jumps straight to it. Radio with
+  a single station keeps the list hidden.
+
+
+### Added
 - Add your own station in the Radio Browser tab: name + stream URL
   (http/https checked, friendly error otherwise). Own stations sit
   in their own section at the top, play as their own queue, delete
