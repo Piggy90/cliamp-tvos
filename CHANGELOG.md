@@ -6,6 +6,15 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.14] - 2026-12-14
+
+### Added
+- Add your own station in the Radio Browser tab: name + stream URL
+  (http/https checked, friendly error otherwise). Own stations sit
+  in their own section at the top, play as their own queue, delete
+  via swipe, persist across restarts, and can be favorited. Direct
+  stream URL required (.m3u/.pls links are not unpacked).
+
 ## [ios-v0.1.13] - 2026-12-14
 
 ### Added

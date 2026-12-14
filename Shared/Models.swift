@@ -172,3 +172,57 @@ final class FavoritesStore: ObservableObject {
         }
     }
 }
+
+
+/// Eigen station via stream-URL, door de gebruiker toegevoegd.
+struct EigenStation: Codable, Identifiable, Hashable {
+    var id: String
+    var naam: String
+    var url: String
+
+    var track: Track? {
+        guard let u = URL(string: url), u.scheme?.hasPrefix("http") == true else { return nil }
+        return Track(id: "eigen-" + id, title: naam, artist: "eigen station",
+                     album: nil, duration: nil, streamURL: u,
+                     artworkURL: nil, artworkToken: nil, source: .radio)
+    }
+}
+
+@MainActor
+final class EigenStationsStore: ObservableObject {
+    static let shared = EigenStationsStore()
+    @Published private(set) var stations: [EigenStation] = []
+    private let key = "cliamp.eigenStations"
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: key),
+           let lijst = try? JSONDecoder().decode([EigenStation].self, from: data) {
+            stations = lijst
+        }
+    }
+
+    var tracks: [Track] { stations.compactMap { $0.track } }
+
+    /// Voegt toe als naam en http(s)-URL kloppen; geeft fouttekst of nil.
+    func voegToe(naam: String, url: String) -> String? {
+        let n = naam.trimmingCharacters(in: .whitespaces)
+        let u = url.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return "geef het station een naam" }
+        guard let parsed = URL(string: u), parsed.scheme?.hasPrefix("http") == true,
+              parsed.host != nil else { return "dat is geen geldige stream-URL (http/https)" }
+        stations.append(EigenStation(id: UUID().uuidString, naam: n, url: u))
+        bewaar()
+        return nil
+    }
+
+    func verwijder(_ station: EigenStation) {
+        stations.removeAll { $0.id == station.id }
+        bewaar()
+    }
+
+    private func bewaar() {
+        if let data = try? JSONEncoder().encode(stations) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+}

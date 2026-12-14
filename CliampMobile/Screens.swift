@@ -206,6 +206,11 @@ struct MobileRadioBrowserView: View {
     @State private var offset = 0
     @State private var laatsteMode: Providers.RBMode = .topClick
     @State private var toonSpeler = false
+    @ObservedObject private var eigen = EigenStationsStore.shared
+    @State private var toonToevoegen = false
+    @State private var nieuweNaam = ""
+    @State private var nieuweURL = ""
+    @State private var toevoegFout: String?
 
     private let categorieen: [(naam: String, tag: String)] = [
         ("pop", "pop"), ("rock", "rock"), ("jazz", "jazz"), ("classical", "classical"),
@@ -273,6 +278,51 @@ struct MobileRadioBrowserView: View {
                     Spacer()
                 } else {
                     List {
+                        if !eigen.stations.isEmpty {
+                            Section {
+                                ForEach(eigen.stations) { station in
+                                    Button {
+                                        if let t = station.track {
+                                            player.play(queue: eigen.tracks,
+                                                        at: eigen.tracks.firstIndex(of: t) ?? 0)
+                                            toonSpeler = true
+                                        }
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            Text("$").font(Term.font).foregroundStyle(Term.green)
+                                                .frame(width: 52, height: 52)
+                                                .background(Term.panel)
+                                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                                            VStack(alignment: .leading, spacing: 3) {
+                                                Text(station.naam).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                                                Text(station.url).font(Term.tiny).foregroundStyle(Term.dim).lineLimit(1)
+                                            }
+                                            Spacer()
+                                            Text("live").font(Term.tiny).foregroundStyle(Term.faint)
+                                        }
+                                        .padding(.vertical, 6)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .listRowSeparatorTint(Term.faint)
+                                    .listRowBackground(Term.bg)
+                                    .swipeActions(edge: .trailing) {
+                                        Button(role: .destructive) {
+                                            eigen.verwijder(station)
+                                        } label: {
+                                            Label("verwijder", systemImage: "trash")
+                                        }
+                                    }
+                                }
+                            } header: {
+                                Text("eigen stations").font(Term.small).foregroundStyle(Term.dim)
+                            }
+                            .listRowBackground(Term.bg)
+                        }
+                        Button { toonToevoegen = true } label: {
+                            Text("+ eigen station toevoegen").font(Term.small).foregroundStyle(Term.green)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(Term.bg)
                         ForEach(Array(tracks.enumerated()), id: \.element.id) { (i, track) in
                             Button {
                                 player.play(queue: tracks, at: i)
@@ -327,6 +377,42 @@ struct MobileRadioBrowserView: View {
             .background(Term.bg)
             .sheet(isPresented: $toonSpeler) {
                 MobileNowPlayingView(player: player) { toonSpeler = false }
+            }
+            .sheet(isPresented: $toonToevoegen) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("$ station --toevoegen")
+                        .font(.system(size: 20, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Term.green)
+                    TextField("naam, bijv. mijn zender", text: $nieuweNaam)
+                        .font(Term.small).foregroundStyle(.white)
+                        .padding(12).background(Term.panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    TextField("stream-URL, https://…", text: $nieuweURL)
+                        .font(Term.small).foregroundStyle(.white)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.URL)
+                        .padding(12).background(Term.panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    if let toevoegFout {
+                        Text(toevoegFout).font(Term.small).foregroundStyle(Term.amber)
+                    }
+                    HStack(spacing: 12) {
+                        MechKey(titel: "annuleer") { toonToevoegen = false }
+                        MechKey(titel: "bewaar", gevuld: true) {
+                            if let fout = eigen.voegToe(naam: nieuweNaam, url: nieuweURL) {
+                                toevoegFout = fout
+                            } else {
+                                nieuweNaam = ""; nieuweURL = ""; toevoegFout = nil
+                                toonToevoegen = false
+                            }
+                        }
+                    }
+                    Spacer()
+                }
+                .padding(24)
+                .background(Term.bg)
+                .presentationDetents([.medium])
             }
             .task { if tracks.isEmpty { laad(mode: .topClick) } }
         }
