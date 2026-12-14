@@ -48,8 +48,13 @@ Run workflow) to get the unsigned IPAs as artefacts.
 5. Update `CHANGELOG.md` under an `## [Unreleased]` heading with your change.
    Release notes on GitHub are generated from these sections, so a missing
    section blocks the release on purpose.
-6. Version bumps (`project.yml`: `MARKETING_VERSION` and
-   `CFBundleShortVersionString`) are done by the maintainer at release time.
+6. Version numbers (`project.yml`: `MARKETING_VERSION` and
+   `CFBundleShortVersionString`, plus `Info.plist`) only move at release
+   time, when the maintainer tags. Between releases, work keeps the
+   current version and commits stack up; add changelog entries to the
+   running `## [Unreleased]` section instead of opening a new section
+   per fix. Intermediate test builds that go to a device use a raised
+   build number (`CURRENT_PROJECT_VERSION`), not a new version.
 7. The ESign source (`docs/apps.json`) is updated by the release workflow
    itself (`scripts/esign-sync.py`); do not edit it by hand.
    Raw link: https://raw.githubusercontent.com/Piggy90/cliamp-tvos/main/docs/apps.json

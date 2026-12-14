@@ -6,18 +6,12 @@ version becomes the release body).
 
 ## [Unreleased]
 
-## [ios-v0.1.14] - 2026-12-14
-
 ### Added
 - Add your own station in the Radio Browser tab: name + stream URL
   (http/https checked, friendly error otherwise). Own stations sit
   in their own section at the top, play as their own queue, delete
   via swipe, persist across restarts, and can be favorited. Direct
   stream URL required (.m3u/.pls links are not unpacked).
-
-## [ios-v0.1.13] - 2026-12-14
-
-### Added
 - Buffer indicator: `$ bufferen…` in Now Playing while a stream
   starts or stalls, gone as soon as it plays.
 - Auto-reconnect for radio: a stream hanging longer than 10 seconds
@@ -25,12 +19,6 @@ version becomes the release body).
   `$ verbinding weg — opnieuw verbinden (poging N)`. Maximum 5 tries.
 - Earlier heard: the last ICY title per station is kept and shown in
   the long-press menu as "eerder: …".
-
-### Fixed
-- Mini-player close (x) now really stops playback (see 0.1.12 below;
-  folded into this release).
-
-## [ios-v0.1.12] - 2026-12-14 (folded into ios-v0.1.13)
 
 ### Fixed
 - Mini-player close (x) now really stops playback: pauses, empties
