@@ -15,6 +15,7 @@ final class StreamSpectrum: ObservableObject {
     @Published private(set) var banden: [Float] = Array(repeating: 0, count: bandAantal)
     @Published private(set) var diagnose: String = "nog geen blokken"
     private(set) var buffersGezien = 0
+    private(set) var bytesGezien = 0
     @Published var echtAan: Bool = UserDefaults.standard.object(forKey: "cliamp.spectrumEcht") as? Bool ?? true {
         didSet { UserDefaults.standard.set(echtAan, forKey: "cliamp.spectrumEcht") }
     }
@@ -89,6 +90,10 @@ final class StreamSpectrum: ObservableObject {
             for try await byte in bytes {
                 if Task.isCancelled { return }
                 buffer.append(byte)
+                bytesGezien += 1
+                if bytesGezien % 65536 == 0 {
+                    diagnose = "bytes \(bytesGezien) | blokken \(buffersGezien)"
+                }
                 if buffer.count >= 8192 {
                     decoder.voer(buffer)
                     buffer.removeAll(keepingCapacity: true)
@@ -187,7 +192,8 @@ final class StreamDecoder {
                            beschrijvingen: UnsafeMutablePointer<AudioStreamPacketDescription>?,
                            totaalBytes: UInt32) {
         guard let converter, let bronFormaat else { return }
-        var context = ConverterContext(bytes: bytes, aantal: aantal, beschrijvingen: beschrijvingen, totaalBytes: totaalBytes)
+        var context = ConverterContext(bytes: bytes, aantal: aantal, beschrijvingen: beschrijvingen,
+                                       totaalBytes: totaalBytes, kanalen: bronFormaat.mChannelsPerFrame)
         var uit = [Float](repeating: 0, count: 8192)
         var uitPakketten = UInt32(uit.count)
         let status = uit.withUnsafeMutableBufferPointer { buf -> OSStatus in
@@ -207,7 +213,7 @@ final class StreamDecoder {
                     ioData.pointee.mNumberBuffers = 1
                     ioData.pointee.mBuffers.mData = UnsafeMutableRawPointer(mutating: ctx.bytes)
                     ioData.pointee.mBuffers.mDataByteSize = ctx.totaalBytes
-                    ioData.pointee.mBuffers.mNumberChannels = 1
+                    ioData.pointee.mBuffers.mNumberChannels = ctx.kanalen
                     outBeschrijvingen?.pointee = ctx.beschrijvingen
                     ioAantal.pointee = ctx.aantal
                     context!.assumingMemoryBound(to: ConverterContext.self).pointee.verbruikt = true
@@ -229,6 +235,7 @@ final class StreamDecoder {
         var aantal: UInt32
         var beschrijvingen: UnsafeMutablePointer<AudioStreamPacketDescription>?
         var totaalBytes: UInt32
+        var kanalen: UInt32
         var verbruikt = false
     }
 }
