@@ -7,6 +7,14 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Fixed
+- Spectrum-converter zegt nu "wacht op meer input" (eigen
+  statuscode) in plaats van 0 pakketten met status 0 als de
+  Input-callback leeg is. AudioConverter las het oude gedrag als
+  einde van de stream en leverde na ~2 seconden niets meer,
+  terwijl pakketten bleven binnenstromen.
+
+
+### Fixed
 - Spectrum-meters gaten nu op "speelt er iets" (isPlaying) i.p.v.
   het dode audioLevel dat sinds het verwijderen van de nep-puls
   op 0 bleef staan. Gecorrigeerd door de andere agent
