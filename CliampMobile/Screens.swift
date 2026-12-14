@@ -41,8 +41,11 @@ struct MobileTrackListView: View {
                     .padding(.horizontal, 22).padding(.top, 40)
                     Spacer()
                 } else if tracks.isEmpty {
-                    Text("niets hier").font(Term.font).foregroundStyle(Term.faint)
-                        .padding(.horizontal, 22).padding(.top, 40)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("$ ls jellyfin/").font(Term.font).foregroundStyle(Term.green)
+                        Text("0 nummers — controleer de server in instellingen").font(Term.small).foregroundStyle(Term.faint)
+                    }
+                    .padding(.horizontal, 22).padding(.top, 40)
                     Spacer()
                 } else {
                     List {
@@ -193,8 +196,11 @@ struct MobileRadioBrowserView: View {
                 }
 
                 if tracks.isEmpty && !laden {
-                    Text("niets hier — zoek of kies hierboven").font(Term.font).foregroundStyle(Term.faint)
-                        .padding(.horizontal, 22).padding(.top, 30)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("$ radio --zoek").font(Term.font).foregroundStyle(Term.green)
+                        Text("0 stations — zoek of kies hierboven").font(Term.small).foregroundStyle(Term.faint)
+                    }
+                    .padding(.horizontal, 22).padding(.top, 30)
                     Spacer()
                 } else {
                     List {
@@ -392,9 +398,9 @@ struct MobileNowPlayingView: View {
                     Text(player.duration > 0 ? termTime(player.duration) : "live").font(Term.small).foregroundStyle(Term.dim)
                 }
                 HStack(spacing: 16) {
-                    MechKey(titel: "|<<") { player.previous() }
+                    MechKey(titel: "|<<", label: "vorige") { player.previous() }
                     MechKey(titel: player.isPlaying ? "pauze" : "speel", gevuld: true) { player.togglePlayPause() }
-                    MechKey(titel: ">>|") { player.next() }
+                    MechKey(titel: ">>|", label: "volgende") { player.next() }
                 }
                 HStack(spacing: 12) {
                     Button { favorieten.toggle(t) } label: {
@@ -408,7 +414,10 @@ struct MobileNowPlayingView: View {
                     slaapKnoppen
                 }
             } else {
-                Text("niets speelt").font(Term.font).foregroundStyle(Term.faint)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("$ cliamp --nu").font(Term.font).foregroundStyle(Term.green)
+                    Text("niets speelt — kies een station of nummer").font(Term.small).foregroundStyle(Term.faint)
+                }
                 Spacer()
             }
             Spacer()

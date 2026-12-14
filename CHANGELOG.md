@@ -6,6 +6,21 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.10] - 2026-12-14
+
+### Added
+- VoiceOver labels on the transport glyphs (`|<<` reads as "vorige",
+  `>>|` as "volgende") and on the mini-player buttons ("pauzeer" /
+  "speel af", "verberg mini-speler").
+- Light haptic tap on play/pause and the transport keys in Now Playing,
+  and on the mini-player play/pause button.
+
+### Changed
+- Empty states in terminal style: `$ ls jellyfin/` with
+  "0 nummers — controleer de server in instellingen",
+  `$ radio --zoek` with "0 stations", and `$ cliamp --nu` when
+  nothing is playing.
+
 ## [ios-v0.1.9] - 2026-12-13
 
 ### Added

@@ -100,17 +100,22 @@ struct MobileRootView: View {
                         }
                         .foregroundStyle(Term.green)
                     }
-                    Button { player.togglePlayPause() } label: {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        player.togglePlayPause()
+                    } label: {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 20)).foregroundStyle(Term.green)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(player.isPlaying ? "pauzeer" : "speel af")
                     Button { miniZichtbaar = false } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(Term.dim)
                             .padding(6)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("verberg mini-speler")
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
@@ -149,11 +154,15 @@ struct MechKey: View {
     @ObservedObject private var thema = ThemeStore.shared
     var titel: String
     var gevuld: Bool = false
+    var label: String? = nil
     var actie: () -> Void
     @State private var ingedrukt = false
 
     var body: some View {
-        Button(action: { actie() }) {
+        Button(action: {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            actie()
+        }) {
             Text(titel)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(gevuld ? .black : Term.green)
@@ -167,6 +176,7 @@ struct MechKey: View {
                 .animation(.spring(response: 0.18, dampingFraction: 0.6), value: ingedrukt)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label ?? titel)
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in ingedrukt = true }
