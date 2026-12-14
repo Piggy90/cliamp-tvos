@@ -41,6 +41,15 @@
       ],
       "versions": [
         {
+          "version": "0.1.11",
+          "date": "2026-12-14T00:00:00Z",
+          "localizedDescription": "Search ($ grep) in Jellyfin/local/radio lists, station info on long-press, and an AirPlay button on Now Playing. Plus VoiceOver labels and haptics from 0.1.10.",
+          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/ios-v0.1.11/CliampMobile.ipa",
+          "size": 2552145,
+          "sha256": "e6c04a15157178f591f91045ca8af2efa8fec395e28bda8475a69cd190c86967",
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "0.1.10",
           "date": "2026-12-14T00:00:00Z",
           "localizedDescription": "VoiceOver labels on the transport buttons, light haptics on play/pause, and terminal-style empty states ($ ls jellyfin/, $ radio --zoek, $ cliamp --nu).",
