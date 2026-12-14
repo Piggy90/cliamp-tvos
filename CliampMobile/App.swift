@@ -188,7 +188,7 @@ struct MechKey: View {
 /// Brick meter: gestapelde blokjes met piekmarkering (zoals Kleeamp).
 struct BrickMeterView: View {
     @ObservedObject private var thema = ThemeStore.shared
-    @ObservedObject private var spectrum = SpectrumAnalyzer.shared
+    @ObservedObject private var spectrum = StreamSpectrum.shared
     var level: Float
     var columns: Int = 24
     @State private var pieken: [Double] = []
@@ -203,8 +203,8 @@ struct BrickMeterView: View {
             HStack(alignment: .bottom, spacing: gap) {
                 ForEach(0..<columns, id: \.self) { i in
                     // Echte FFT-band voor deze kolom (laag links, hoog rechts).
-                    let bandIndex = min(SpectrumAnalyzer.bandAantal - 1,
-                                        i * SpectrumAnalyzer.bandAantal / max(columns, 1))
+                    let bandIndex = min(StreamSpectrum.bandAantal - 1,
+                                        i * StreamSpectrum.bandAantal / max(columns, 1))
                     let band = Double(spectrum.banden[bandIndex])
                     let lit = Int((band * Double(rijen)).rounded())
                     let piekRij = pieken.count > i ? pieken[i] : 0

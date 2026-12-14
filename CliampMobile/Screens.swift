@@ -554,7 +554,7 @@ struct MobileNowPlayingView: View {
                 BrickMeterView(level: player.isPlaying ? player.audioLevel : 0, columns: 24)
                     .frame(height: 90)
                 // Diagnostiek spectrum (verwijderen zodra de balken lopen)
-                Text(SpectrumAnalyzer.shared.diagnose)
+                Text(StreamSpectrum.shared.diagnose)
                     .font(Term.tiny).foregroundStyle(Term.dim)
                 HStack {
                     Text(termTime(player.progress)).font(Term.small).foregroundStyle(Term.dim)
@@ -682,6 +682,7 @@ struct MobileSettingsView: View {
     @Binding var tab: Int
     var onSaved: () async -> String
     @StateObject private var thema = ThemeStore.shared
+    @ObservedObject private var spectrumInst = StreamSpectrum.shared
     @State private var server = JellyfinSettings.load().serverURL
     @State private var token = JellyfinSettings.load().accessToken
     @State private var apiKey = JellyfinSettings.load().apiKey
@@ -720,6 +721,16 @@ struct MobileSettingsView: View {
                             .buttonStyle(.plain)
                         }
                     }
+
+                    Text("visualizer").font(Term.small).foregroundStyle(Term.dim)
+                    Toggle(isOn: $spectrumInst.echtAan) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("echt spectrum").font(Term.small).foregroundStyle(.white)
+                            Text("meet de stream apart; uit = nep-puls, bespaart data")
+                                .font(Term.tiny).foregroundStyle(Term.faint)
+                        }
+                    }
+                    .tint(Term.green)
 
                     Text("jellyfin").font(Term.small).foregroundStyle(Term.dim)
                     veld(titel: "serveradres", tekst: $server)

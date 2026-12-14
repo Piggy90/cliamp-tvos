@@ -7,6 +7,16 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Echt spectrum via een tweede verbinding: de stream wordt apart
+  opgehaald, MP3/AAC gedecodeerd naar PCM (AudioFileStream +
+  AudioConverter) en daarop FFT gerekend. De AVPlayer-tap bleek
+  bij live streams nooit data te leveren. Instelling
+  "echt spectrum" in Instellingen -> visualizer (standaard aan;
+  uit = nep-puls zonder extra dataverbruik, onthouden). De meting
+  kan een fractie achterlopen op het geluid.
+
+
+### Added
 - tvOS-weergave van het echte spectrum aangesloten: SpectrumView
   leest nu SpectrumAnalyzer.banden (laag links, hoog rechts) in de
   strip en in Now Playing; de oude nep-profielvorm is weg.

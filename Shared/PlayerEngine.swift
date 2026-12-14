@@ -109,7 +109,7 @@ final class PlayerEngine: ObservableObject {
         streamInfo = track.streamInfo
         startICYProbe(for: track)
         let item = AVPlayerItem(url: OfflineStore.shared.lokaleURL(track) ?? track.streamURL)
-        SpectrumAnalyzer.shared.koppel(aan: item)
+        StreamSpectrum.shared.start(url: track.streamURL)
         player.replaceCurrentItem(with: item)
         // Koppel meteen aan de nieuwe item-lengte.
         duration = track.duration ?? 0
@@ -219,7 +219,7 @@ final class PlayerEngine: ObservableObject {
                         self.wachtSinds = Date()
                         if let track = self.currentTrack {
                             let item = AVPlayerItem(url: OfflineStore.shared.lokaleURL(track) ?? track.streamURL)
-                            SpectrumAnalyzer.shared.koppel(aan: item)
+                            StreamSpectrum.shared.start(url: track.streamURL)
                             self.player.replaceCurrentItem(with: item)
                             self.observeItemEnd(item)
                             self.player.play()
@@ -346,7 +346,7 @@ final class PlayerEngine: ObservableObject {
         wachtSinds = nil
         reconnectPogingen = 0
         statusRegel = nil
-        SpectrumAnalyzer.shared.stop()
+        StreamSpectrum.shared.stop()
         audioLevel = 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
