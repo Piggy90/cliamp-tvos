@@ -1,6 +1,21 @@
 import SwiftUI
 import UIKit
 
+// ── Artwork-cache: logo's één keer laden, daarna direct uit geheugen ───────
+enum ArtworkCache {
+    static let cache = NSCache<NSURL, UIImage>()
+    static func prefetch(_ urls: [URL]) {
+        for url in urls where cache.object(forKey: url as NSURL) == nil {
+            Task.detached(priority: .utility) {
+                if let (data, _) = try? await URLSession.shared.data(from: url),
+                   let img = UIImage(data: data) {
+                    cache.setObject(img, forKey: url as NSURL)
+                }
+            }
+        }
+    }
+}
+
 // ── Artwork: lijstthumbnail en Now Playing-cover (URL of ingesloten data) ────
 struct ArtworkImage: View {
     @ObservedObject private var thema = ThemeStore.shared
@@ -25,17 +40,23 @@ struct ArtworkImage: View {
                 InitialTile(titel: fallbackTitel)
             }
         }
-        .task { await laad() }
+        .task(id: url) { await laad() }
     }
 
     private func laad() async {
+        if let cached = ArtworkCache.cache.object(forKey: url as NSURL) {
+            image = cached
+            return
+        }
         var req = URLRequest(url: url)
         if let token, !token.isEmpty {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             req.setValue(token, forHTTPHeaderField: "X-Emby-Token")
         }
-        if let (data, _) = try? await URLSession.shared.data(for: req) {
-            await MainActor.run { image = UIImage(data: data) }
+        if let (data, _) = try? await URLSession.shared.data(for: req),
+           let img = UIImage(data: data) {
+            ArtworkCache.cache.setObject(img, forKey: url as NSURL)
+            await MainActor.run { image = img }
         }
     }
 }

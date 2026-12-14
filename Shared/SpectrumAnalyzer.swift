@@ -61,13 +61,19 @@ final class SpectrumAnalyzer: ObservableObject {
         // De tap moet aan de echte audiotrack hangen; die is pas bekend
         // als de asset geladen is. Zonder track doet de tap niets.
         Task { @MainActor in
-            guard let audioTrack = try? await item.asset.loadTracks(withMediaType: .audio).first
-            else { return }
-            let params = AVMutableAudioMixInputParameters(track: audioTrack)
-            params.audioTapProcessor = nieuweTap
-            let mix = AVMutableAudioMix()
-            mix.inputParameters = [params]
-            item.audioMix = mix
+            // Bij live streams is de audiotrack niet meteen bekend;
+            // blijf proberen tot hij er is (max ~10 seconden).
+            for _ in 0..<20 {
+                if let audioTrack = try? await item.asset.loadTracks(withMediaType: .audio).first {
+                    let params = AVMutableAudioMixInputParameters(track: audioTrack)
+                    params.audioTapProcessor = nieuweTap
+                    let mix = AVMutableAudioMix()
+                    mix.inputParameters = [params]
+                    item.audioMix = mix
+                    return
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
         }
     }
 
