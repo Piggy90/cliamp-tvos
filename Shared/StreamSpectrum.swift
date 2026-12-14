@@ -163,7 +163,7 @@ final class StreamDecoder {
         AudioFileStreamOpen(context, { context, stream, propertyID, _ in
             let decoder = Unmanaged<StreamDecoder>.fromOpaque(context).takeUnretainedValue()
             decoder.eigenschap(stream, propertyID)
-        }, { context, inNumberPackets, inNumberBytes, inPackets, packetDescriptions in
+        }, { context, inNumberBytes, inNumberPackets, inPackets, packetDescriptions in
             let decoder = Unmanaged<StreamDecoder>.fromOpaque(context).takeUnretainedValue()
             decoder.pakketten(inNumberPackets, bytes: inPackets, beschrijvingen: packetDescriptions, totaalBytes: inNumberBytes)
         }, kAudioFileMP3Type, &stream)
