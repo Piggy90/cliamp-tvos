@@ -24,6 +24,7 @@ final class StreamSpectrum: ObservableObject {
     static let wachtOpInput: OSStatus = 0x77616974 // 'wait'
     private(set) var wachtStatus: OSStatus = 0
     private(set) var resets = 0
+    private var bezigMetAnalyse = false
     @Published var echtAan: Bool = UserDefaults.standard.object(forKey: "cliamp.spectrumEcht") as? Bool ?? true {
         didSet { UserDefaults.standard.set(echtAan, forKey: "cliamp.spectrumEcht") }
     }
@@ -96,7 +97,9 @@ final class StreamSpectrum: ObservableObject {
             }
         }) { [weak self] samples in
             Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self, !self.bezigMetAnalyse else { return }
+            self.bezigMetAnalyse = true
+            defer { self.bezigMetAnalyse = false }
             self.buffersGezien += 1
             self.analyseer(samples)
             if self.buffersGezien % 30 == 0 {
@@ -105,17 +108,16 @@ final class StreamSpectrum: ObservableObject {
         }
         }
         var buffer = Data()
+        buffer.reserveCapacity(32768)
         do {
             for try await byte in bytes {
                 if Task.isCancelled { return }
                 buffer.append(byte)
                 bytesGezien += 1
-                if bytesGezien % 65536 == 0 {
-                    diagnose = "bytes \(bytesGezien) | pkt \(pakkettenGezien) | blk \(buffersGezien) | st \(laatsteStatus)"
-                }
-                if buffer.count >= 8192 {
+                if buffer.count >= 32768 {
                     decoder.voer(buffer)
                     buffer.removeAll(keepingCapacity: true)
+                    diagnose = "bytes \(bytesGezien) | pkt \(pakkettenGezien) | blk \(buffersGezien) | st \(laatsteStatus)"
                 }
             }
         } catch {

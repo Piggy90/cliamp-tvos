@@ -7,6 +7,13 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Fixed
+- Spectrum-meting leest de stream nu in grotere brokken
+  (32768 bytes) en slaat analysepogingen over zolang een
+  vorige nog loopt, zodat de MainActor niet verstopt raakt
+  en blk doorloopt (hang/herstel uit Drive).
+
+
+### Fixed
 - Spectrum-converter wordt na de wachtstatus gereset en krijgt
   hetzelfde pakket opnieuw aangeboden. De wachtcode alleen liet
   hem in fouttoestand hangen (blk stopte na ~1 seconde terwijl
