@@ -290,6 +290,20 @@ final class PlayerEngine: ObservableObject {
     }
 
     func pause() { player.pause(); isPlaying = false; updateNowPlayingInfo() }
+
+    /// Volledig stoppen: wachtrij leeg, mini-speler verdwijnt en het
+    /// systeem vergeet Now Playing. Voor het kruisje op de mini-speler.
+    func stop() {
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        isPlaying = false
+        queue = []
+        currentIndex = -1
+        nuSpeelt = nil
+        streamInfo = nil
+        setSleepTimer(minutes: nil)
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+    }
     func resume() { player.play(); isPlaying = true; updateNowPlayingInfo() }
 
     func next() {

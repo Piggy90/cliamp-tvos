@@ -109,13 +109,13 @@ struct MobileRootView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(player.isPlaying ? "pauzeer" : "speel af")
-                    Button { miniZichtbaar = false } label: {
+                    Button { player.stop(); miniZichtbaar = false } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(Term.dim)
                             .padding(6)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("verberg mini-speler")
+                    .accessibilityLabel("stop en sluit mini-speler")
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)

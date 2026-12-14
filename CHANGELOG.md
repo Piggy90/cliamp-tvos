@@ -6,6 +6,14 @@ version becomes the release body).
 
 ## [Unreleased]
 
+## [ios-v0.1.12] - 2026-12-14
+
+### Fixed
+- Mini-player close (x) now really stops playback: pauses, empties
+  the queue, cancels the sleep timer and clears Now Playing, so the
+  lock screen and Control Center show nothing afterwards. The
+  VoiceOver label reads "stop en sluit mini-speler".
+
 ## [ios-v0.1.11] - 2026-12-14
 
 ### Added
