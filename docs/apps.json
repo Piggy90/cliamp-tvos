@@ -2,7 +2,7 @@
   "name": "Cliamp",
   "identifier": "dev.hobbithole.cliamp.source",
   "subtitle": "Retro terminal player for Apple TV and iPhone",
-  "description": "CliampTV (Apple TV) and Cliamp (iPhone/iPad): radio with station logos, Radio Browser with ~68,000 stations, your own Jellyfin library and local files \u2014 in a monospace terminal look with five themes.",
+  "description": "CliampTV (Apple TV) and Cliamp (iPhone/iPad): radio with station logos, Radio Browser with ~68,000 stations, your own Jellyfin library and local files — in a monospace terminal look with five themes.",
   "website": "https://github.com/Piggy90/cliamp-tvos",
   "sourceURL": "https://piggy90.github.io/cliamp-tvos/apps.json",
   "tintColor": "#A6BF80",
@@ -15,7 +15,7 @@
       "name": "Cliamp",
       "bundleIdentifier": "dev.hobbithole.cliampMobile",
       "developerName": "Hobbithole",
-      "subtitle": "Radio, Jellyfin and local files \u2014 terminal style",
+      "subtitle": "Radio, Jellyfin and local files — terminal style",
       "localizedDescription": "Retro terminal music player for iPhone and iPad. Radio Browser (~68,000 stations), ten favourite stations with logos, your own Jellyfin server and local files. Brick-meter visualizer, five themes, background playback.",
       "iconURL": "https://raw.githubusercontent.com/Piggy90/cliamp-tvos/main/CliampMobile/Assets.xcassets/AppIcon.appiconset/icon-ios-marketing-1024x1024@1x.png",
       "tintColor": "#A6BF80",
@@ -40,6 +40,15 @@
         "https://raw.githubusercontent.com/Piggy90/cliamp-tvos/main/docs/shot-nowplaying.png"
       ],
       "versions": [
+        {
+          "version": "0.1.10",
+          "date": "2026-12-14T00:00:00Z",
+          "localizedDescription": "VoiceOver labels on the transport buttons, light haptics on play/pause, and terminal-style empty states ($ ls jellyfin/, $ radio --zoek, $ cliamp --nu).",
+          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/ios-v0.1.10/CliampMobile.ipa",
+          "size": 2533631,
+          "sha256": "d00447ee3082dd98479724f137cdec2cb06a2bada95dfa5c62eae61090a0f933",
+          "minOSVersion": "17.0"
+        },
         {
           "version": "0.1.9",
           "date": "2026-12-13T00:00:00Z",
