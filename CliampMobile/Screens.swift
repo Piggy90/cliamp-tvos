@@ -468,6 +468,9 @@ struct MobileRadioBrowserView: View {
 // ── Now Playing mobiel met brick meter ───────────────────────────────────────
 struct MobileNowPlayingView: View {
     @ObservedObject var player: PlayerEngine
+    @ObservedObject private var offline = OfflineStore.shared
+    @State private var toonLyrics = false
+    @State private var lyrics: String?
     @ObservedObject private var thema = ThemeStore.shared
     @ObservedObject private var favorieten = FavoritesStore.shared
     var sluit: () -> Void
@@ -598,6 +601,35 @@ struct MobileNowPlayingView: View {
                     .accessibilityLabel(favorieten.isFavorite(t) ? "verwijder favoriet" : "maak favoriet")
                     AirPlayKnop()
                         .frame(width: 28, height: 28)
+                    if t.source == .jellyfin {
+                        Button {
+                            toonLyrics = true
+                            lyrics = nil
+                            Task {
+                                lyrics = await Providers.jellyfinLyrics(
+                                    settings: JellyfinSettings.load(), track: t)
+                                    ?? "geen songtekst op de server"
+                            }
+                        } label: {
+                            Text("tekst").font(Term.small).foregroundStyle(Term.dim)
+                        }
+                        .buttonStyle(.plain)
+                        Button {
+                            if offline.gedownload.contains(t.id) {
+                                offline.verwijder(t)
+                            } else {
+                                Task { await offline.download(t) }
+                            }
+                        } label: {
+                            Text(offline.bezig.contains(t.id) ? "↓…"
+                                 : (offline.gedownload.contains(t.id) ? "↓✓" : "↓"))
+                                .font(Term.font)
+                                .foregroundStyle(offline.gedownload.contains(t.id) ? Term.green : Term.dim)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(offline.gedownload.contains(t.id)
+                                            ? "verwijder download" : "download voor offline")
+                    }
                     Button { player.shuffleOn.toggle() } label: {
                         Text(player.shuffleOn ? "⇄*" : "⇄")
                             .font(Term.font)
@@ -627,6 +659,18 @@ struct MobileNowPlayingView: View {
         }
         .padding(24)
         .background(Term.bg)
+        .sheet(isPresented: $toonLyrics) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("$ lyrics").font(.system(size: 20, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Term.green)
+                ScrollView {
+                    Text(lyrics ?? "laden…").font(Term.small).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(24)
+            .background(Term.bg)
+        }
     }
 }
 

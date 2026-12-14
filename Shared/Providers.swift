@@ -229,6 +229,36 @@ enum Providers {
         }
     }
 
+    /// Songtekst van een Jellyfin-track, of nil als de server er geen heeft.
+    /// Endpoint: GET /Audio/<id>/Lyrics (Jellyfin 10.9+).
+    static func jellyfinLyrics(settings: JellyfinSettings, track: Track) async -> String? {
+        guard track.source == .jellyfin, track.id.hasPrefix("jellyfin-") else { return nil }
+        let itemId = String(track.id.dropFirst("jellyfin-".count))
+        let base = settings.serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let baseURL = URL(string: base) else { return nil }
+        var comps = URLComponents(url: baseURL.appendingPathComponent("Audio")
+            .appendingPathComponent(itemId).appendingPathComponent("Lyrics"),
+            resolvingAgainstBaseURL: false)!
+        let token = settings.accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let apiKey = settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let urlToken = !token.isEmpty ? token : apiKey
+        if !urlToken.isEmpty {
+            comps.queryItems = [URLQueryItem(name: "api_key", value: urlToken)]
+        }
+        guard let url = comps.url,
+              let (data, response) = try? await URLSession.shared.data(from: url),
+              let http = response as? HTTPURLResponse, http.statusCode == 200 else { return nil }
+        struct LyricsResp: Decodable {
+            struct Line: Decodable { let Text: String? }
+            let Lyrics: [Line]?
+        }
+        guard let decoded = try? JSONDecoder().decode(LyricsResp.self, from: data) else { return nil }
+        let tekst = (decoded.Lyrics ?? []).compactMap { $0.Text }.joined(separator: "\n")
+        return tekst.isEmpty ? nil : tekst
+    }
+
+ 
+
     enum ProviderError: LocalizedError {
         case badServer
         case http(Int)

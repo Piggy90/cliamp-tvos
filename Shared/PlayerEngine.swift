@@ -127,7 +127,7 @@ final class PlayerEngine: ObservableObject {
         nuSpeelt = nil
         streamInfo = track.streamInfo
         startICYProbe(for: track)
-        let item = AVPlayerItem(url: track.streamURL)
+        let item = AVPlayerItem(url: OfflineStore.shared.lokaleURL(track) ?? track.streamURL)
         startLevelPuls()
         player.replaceCurrentItem(with: item)
         // Koppel meteen aan de nieuwe item-lengte.
@@ -237,7 +237,7 @@ final class PlayerEngine: ObservableObject {
                         self.statusRegel = "verbinding weg — opnieuw verbinden (poging \(self.reconnectPogingen))"
                         self.wachtSinds = Date()
                         if let track = self.currentTrack {
-                            let item = AVPlayerItem(url: track.streamURL)
+                            let item = AVPlayerItem(url: OfflineStore.shared.lokaleURL(track) ?? track.streamURL)
                             self.player.replaceCurrentItem(with: item)
                             self.observeItemEnd(item)
                             self.player.play()

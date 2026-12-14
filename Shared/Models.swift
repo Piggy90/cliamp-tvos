@@ -288,3 +288,55 @@ final class DodeStreamsStore: ObservableObject {
         }
     }
 }
+
+
+/// Offline downloads van Jellyfin-tracks: bestand in Documents/Downloads,
+/// afspelen gaat dan lokaal. Verwijderen kan altijd.
+@MainActor
+final class OfflineStore: ObservableObject {
+    static let shared = OfflineStore()
+    @Published private(set) var gedownload: Set<String> = []
+    @Published private(set) var bezig: Set<String> = []
+
+    private var map: URL {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let d = docs.appendingPathComponent("Downloads", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    init() {
+        let bestanden = (try? FileManager.default.contentsOfDirectory(atPath: map.path)) ?? []
+        gedownload = Set(bestanden.map { ($0 as NSString).deletingPathExtension })
+    }
+
+    func lokaleURL(_ track: Track) -> URL? {
+        guard gedownload.contains(track.id) else { return nil }
+        let bestanden = (try? FileManager.default.contentsOfDirectory(atPath: map.path)) ?? []
+        guard let naam = bestanden.first(where: { ($0 as NSString).deletingPathExtension == track.id })
+        else { return nil }
+        return map.appendingPathComponent(naam)
+    }
+
+    func download(_ track: Track) async {
+        guard !gedownload.contains(track.id), !bezig.contains(track.id) else { return }
+        bezig.insert(track.id)
+        defer { bezig.remove(track.id) }
+        guard let (tmp, response) = try? await URLSession.shared.download(from: track.streamURL),
+              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode)
+        else { return }
+        let ext = response.suggestedFilename.map { ($0 as NSString).pathExtension } ?? "mp3"
+        let doel = map.appendingPathComponent(track.id + "." + (ext.isEmpty ? "mp3" : ext))
+        try? FileManager.default.removeItem(at: doel)
+        if (try? FileManager.default.moveItem(at: tmp, to: doel)) != nil {
+            gedownload.insert(track.id)
+        }
+    }
+
+    func verwijder(_ track: Track) {
+        if let url = lokaleURL(track) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        gedownload.remove(track.id)
+    }
+}

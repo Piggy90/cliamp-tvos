@@ -7,6 +7,17 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Songteksten op iOS: "tekst"-knop in Now Playing bij Jellyfin-tracks
+  haalt de lyrics van de server (`/Audio/<id>/Lyrics`) in een
+  terminal-sheet; zonder songtekst op de server staat er eerlijk
+  "geen songtekst op de server".
+- Offline downloads op iOS: download-knop (↓) in Now Playing bewaart
+  het bestand in Documents/Downloads en speelt daarna lokaal, ook
+  zonder netwerk. Opnieuw tikken verwijdert de download.
+  ↓✓ betekent: staat offline klaar. Per nummer, nog geen heel
+  album in één tik.
+
+### Added
 - tvOS parity with iOS: radio list gets eigen stations, favorites
   (★) and recent played sections on top, with "✘ startte niet" for
   stations that recently failed to start. Now Playing gains a
