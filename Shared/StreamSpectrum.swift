@@ -23,6 +23,7 @@ final class StreamSpectrum: ObservableObject {
     // dat als einde van de stream en levert daarna niets meer.
     static let wachtOpInput: OSStatus = 0x77616974 // 'wait'
     private(set) var wachtStatus: OSStatus = 0
+    private(set) var resets = 0
     @Published var echtAan: Bool = UserDefaults.standard.object(forKey: "cliamp.spectrumEcht") as? Bool ?? true {
         didSet { UserDefaults.standard.set(echtAan, forKey: "cliamp.spectrumEcht") }
     }
@@ -89,8 +90,9 @@ final class StreamSpectrum: ObservableObject {
                 self.laatsteStatus = status
                 if status == StreamSpectrum.wachtOpInput {
                     self.wachtStatus = status
+                    self.resets += 1
                 }
-                self.diagnose = "pkt \(self.pakkettenGezien) | blk \(self.buffersGezien) | st \(status) | w \(self.wachtStatus)"
+                self.diagnose = "pkt \(self.pakkettenGezien) | blk \(self.buffersGezien) | st \(status) | w \(self.wachtStatus) | r \(self.resets)"
             }
         }) { [weak self] samples in
             Task { @MainActor [weak self] in
@@ -219,32 +221,43 @@ final class StreamDecoder {
                                        totaalBytes: totaalBytes, kanalen: bronFormaat.mChannelsPerFrame)
         var uit = [Float](repeating: 0, count: 8192)
         var uitPakketten = UInt32(uit.count)
-        let status = uit.withUnsafeMutableBufferPointer { buf -> OSStatus in
-            var bufferList = AudioBufferList(
-                mNumberBuffers: 1,
-                mBuffers: AudioBuffer(mNumberChannels: 1,
-                                      mDataByteSize: UInt32(buf.count * 4),
-                                      mData: buf.baseAddress))
-            return AudioConverterFillComplexBuffer(
-                converter,
-                { _, ioAantal, ioData, outBeschrijvingen, context in
-                    let ctx = context!.assumingMemoryBound(to: ConverterContext.self).pointee
-                    if ctx.verbruikt {
-                        // Geen input meer in dit pakket: eigen wachtcode
-                        // teruggeven, zodat de converter later opnieuw
-                        // vraagt in plaats van EOF te zien.
-                        return StreamSpectrum.wachtOpInput
-                    }
-                    ioData.pointee.mNumberBuffers = 1
-                    ioData.pointee.mBuffers.mData = UnsafeMutableRawPointer(mutating: ctx.bytes)
-                    ioData.pointee.mBuffers.mDataByteSize = ctx.totaalBytes
-                    ioData.pointee.mBuffers.mNumberChannels = ctx.kanalen
-                    outBeschrijvingen?.pointee = ctx.beschrijvingen
-                    ioAantal.pointee = ctx.aantal
-                    context!.assumingMemoryBound(to: ConverterContext.self).pointee.verbruikt = true
-                    return noErr
-                },
-                &context, &uitPakketten, &bufferList, nil)
+        func vulBuffer() -> OSStatus {
+            uit.withUnsafeMutableBufferPointer { buf -> OSStatus in
+                var bufferList = AudioBufferList(
+                    mNumberBuffers: 1,
+                    mBuffers: AudioBuffer(mNumberChannels: 1,
+                                          mDataByteSize: UInt32(buf.count * 4),
+                                          mData: buf.baseAddress))
+                return AudioConverterFillComplexBuffer(
+                    converter,
+                    { _, ioAantal, ioData, outBeschrijvingen, context in
+                        let ctx = context!.assumingMemoryBound(to: ConverterContext.self).pointee
+                        if ctx.verbruikt {
+                            // Geen input meer in dit pakket: eigen wachtcode
+                            // teruggeven, zodat de converter later opnieuw
+                            // vraagt in plaats van EOF te zien.
+                            return StreamSpectrum.wachtOpInput
+                        }
+                        ioData.pointee.mNumberBuffers = 1
+                        ioData.pointee.mBuffers.mData = UnsafeMutableRawPointer(mutating: ctx.bytes)
+                        ioData.pointee.mBuffers.mDataByteSize = ctx.totaalBytes
+                        ioData.pointee.mBuffers.mNumberChannels = ctx.kanalen
+                        outBeschrijvingen?.pointee = ctx.beschrijvingen
+                        ioAantal.pointee = ctx.aantal
+                        context!.assumingMemoryBound(to: ConverterContext.self).pointee.verbruikt = true
+                        return noErr
+                    },
+                    &context, &uitPakketten, &bufferList, nil)
+            }
+        }
+        var status = vulBuffer()
+        if status == StreamSpectrum.wachtOpInput {
+            // De wachtcode laat de converter in fouttoestand hangen.
+            // Reset hem en bied hetzelfde pakket opnieuw aan.
+            AudioConverterReset(converter)
+            context.verbruikt = false
+            uitPakketten = UInt32(uit.count)
+            status = vulBuffer()
         }
         onPakketten(aantal, status)
         guard status == noErr, uitPakketten > 0 else { return }

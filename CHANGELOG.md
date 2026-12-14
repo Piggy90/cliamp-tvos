@@ -7,6 +7,13 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Fixed
+- Spectrum-converter wordt na de wachtstatus gereset en krijgt
+  hetzelfde pakket opnieuw aangeboden. De wachtcode alleen liet
+  hem in fouttoestand hangen (blk stopte na ~1 seconde terwijl
+  pkt en de muziek doorliepen).
+
+
+### Fixed
 - Spectrum-converter zegt nu "wacht op meer input" (eigen
   statuscode) in plaats van 0 pakketten met status 0 als de
   Input-callback leeg is. AudioConverter las het oude gedrag als
