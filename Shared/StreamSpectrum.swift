@@ -16,6 +16,8 @@ final class StreamSpectrum: ObservableObject {
     @Published private(set) var diagnose: String = "nog geen blokken"
     private(set) var buffersGezien = 0
     private(set) var bytesGezien = 0
+    private(set) var pakkettenGezien = 0
+    private(set) var laatsteStatus: OSStatus = 0
     @Published var echtAan: Bool = UserDefaults.standard.object(forKey: "cliamp.spectrumEcht") as? Bool ?? true {
         didSet { UserDefaults.standard.set(echtAan, forKey: "cliamp.spectrumEcht") }
     }
@@ -75,7 +77,14 @@ final class StreamSpectrum: ObservableObject {
               let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode)
         else { return }
 
-        let decoder = StreamDecoder { [weak self] samples in
+        let decoder = StreamDecoder(onPakketten: { [weak self] aantal, status in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.pakkettenGezien += Int(aantal)
+                self.laatsteStatus = status
+                self.diagnose = "bytes \(self.bytesGezien) | pakketten \(self.pakkettenGezien) | blokken \(self.buffersGezien) | status \(status)"
+            }
+        }) { [weak self] samples in
             Task { @MainActor [weak self] in
             guard let self else { return }
             self.buffersGezien += 1
@@ -143,9 +152,12 @@ final class StreamDecoder {
     private var converter: AudioConverterRef?
     private var bronFormaat: AudioStreamBasicDescription?
     private let onSamples: ([Float]) -> Void
+    private let onPakketten: (UInt32, OSStatus) -> Void
     private var rest: [Float] = []
 
-    init(onSamples: @escaping ([Float]) -> Void) {
+    init(onPakketten: @escaping (UInt32, OSStatus) -> Void = { _, _ in },
+         onSamples: @escaping ([Float]) -> Void) {
+        self.onPakketten = onPakketten
         self.onSamples = onSamples
         let context = Unmanaged.passUnretained(self).toOpaque()
         AudioFileStreamOpen(context, { context, stream, propertyID, _ in
@@ -154,7 +166,7 @@ final class StreamDecoder {
         }, { context, inNumberPackets, inNumberBytes, inPackets, packetDescriptions in
             let decoder = Unmanaged<StreamDecoder>.fromOpaque(context).takeUnretainedValue()
             decoder.pakketten(inNumberPackets, bytes: inPackets, beschrijvingen: packetDescriptions, totaalBytes: inNumberBytes)
-        }, 0, &stream)
+        }, kAudioFileMP3Type, &stream)
     }
 
     deinit {
@@ -221,6 +233,7 @@ final class StreamDecoder {
                 },
                 &context, &uitPakketten, &bufferList, nil)
         }
+        onPakketten(aantal, status)
         guard status == noErr, uitPakketten > 0 else { return }
         _ = bronFormaat
         rest.append(contentsOf: uit.prefix(Int(uitPakketten)))
