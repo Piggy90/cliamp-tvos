@@ -7,6 +7,12 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- tvOS-weergave van het echte spectrum aangesloten: SpectrumView
+  leest nu SpectrumAnalyzer.banden (laag links, hoog rechts) in de
+  strip en in Now Playing; de oude nep-profielvorm is weg.
+
+
+### Added
 - Echt spectrum op iOS: audio-tap (MTAudioProcessingTap) + FFT
   (Accelerate) met 24 logaritmische banden van 40 Hz tot 16 kHz en
   zachte val. De brick meter leest nu echte banden (bas links,

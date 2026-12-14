@@ -550,6 +550,7 @@ struct TrackThumb: View {
 struct SpectrumView: View {
     var level: Float
     var bars: Int
+    @ObservedObject private var spectrum = SpectrumAnalyzer.shared
     @State private var fase: Double = 0
     @State private var pieken: [Double] = []
 
@@ -559,9 +560,12 @@ struct SpectrumView: View {
                 Spacer()
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(0..<bars, id: \.self) { i in
-                        let profiel = 0.65 + 0.35 * cos(Double(i) / Double(max(bars - 1, 1)) * .pi)
-                        let golf = 0.55 + 0.45 * sin(fase + Double(i) * 0.85)
-                        let h = max(8.0, min(geo.size.height, Double(level) * geo.size.height * profiel * golf * 2.2))
+                        // Echte FFT-band (laag links, hoog rechts); de oude
+                        // profiel*golf-vorm was de nep-puls van vroeger.
+                        let bandIndex = min(SpectrumAnalyzer.bandAantal - 1,
+                                            i * SpectrumAnalyzer.bandAantal / max(bars, 1))
+                        let band = Double(spectrum.banden[bandIndex])
+                        let h = max(8.0, min(geo.size.height, band * geo.size.height))
                         let piek = pieken.count > i ? pieken[i] : h
                         VStack(spacing: 3) {
                             RoundedRectangle(cornerRadius: 2)

@@ -29,7 +29,7 @@ final class SpectrumAnalyzer: ObservableObject {
         var callbacks = MTAudioProcessingTapCallbacks(
             version: kMTAudioProcessingTapCallbacksVersion_0,
             clientInfo: Unmanaged.passUnretained(self).toOpaque(),
-            init: { _, _, tapStorageOut in tapStorageOut.pointee = nil },
+            init: { _, clientInfo, tapStorageOut in tapStorageOut.pointee = clientInfo },
             finalize: { _ in },
             prepare: { _, _, _ in },
             unprepare: { _ in },
@@ -48,11 +48,17 @@ final class SpectrumAnalyzer: ObservableObject {
         guard status == noErr, let nieuweTap else { return }
         tap = nieuweTap
 
-        let params = AVMutableAudioMixInputParameters(track: nil)
-        params.audioTapProcessor = nieuweTap
-        let mix = AVMutableAudioMix()
-        mix.inputParameters = [params]
-        item.audioMix = mix
+        // De tap moet aan de echte audiotrack hangen; die is pas bekend
+        // als de asset geladen is. Zonder track doet de tap niets.
+        Task { @MainActor in
+            guard let audioTrack = try? await item.asset.loadTracks(withMediaType: .audio).first
+            else { return }
+            let params = AVMutableAudioMixInputParameters(track: audioTrack)
+            params.audioTapProcessor = nieuweTap
+            let mix = AVMutableAudioMix()
+            mix.inputParameters = [params]
+            item.audioMix = mix
+        }
     }
 
     func stop() {
