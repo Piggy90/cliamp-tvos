@@ -76,6 +76,24 @@ jobs:
           name: build-log-ios
           path: build-ios.log
 
+      - name: ESign-bron bijwerken (docs/apps.json, beide niveaus)
+        if: startsWith(github.ref, 'refs/tags/ios-v')
+        run: |
+          ver="${GITHUB_REF_NAME#ios-v}"
+          python3 scripts/esign-sync.py \
+            dev.hobbithole.cliampMobile "$ver" build/CliampMobile.ipa \
+            "https://github.com/${{ github.repository }}/releases/download/$GITHUB_REF_NAME/CliampMobile.ipa" \
+            "Search ($ grep) in Jellyfin/local/radio lists, station info on long-press, and an AirPlay button on Now Playing. Plus VoiceOver labels and haptics from 0.1.10."
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/apps.json
+          if git diff --cached --quiet; then
+            echo "apps.json al actueel, geen commit nodig"
+          else
+            git commit -m "esign: apps.json -> ios-$GITHUB_REF_NAME (pijplijn)"
+            git push origin HEAD:main
+          fi
+
       - name: Release (notes uit CHANGELOG.md, sectie per app)
         if: startsWith(github.ref, 'refs/tags/ios-v')
         env:

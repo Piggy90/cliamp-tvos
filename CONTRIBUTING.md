@@ -50,6 +50,9 @@ Run workflow) to get the unsigned IPAs as artefacts.
    section blocks the release on purpose.
 6. Version bumps (`project.yml`: `MARKETING_VERSION` and
    `CFBundleShortVersionString`) are done by the maintainer at release time.
+7. The ESign source (`docs/apps.json`) is updated by the release workflow
+   itself (`scripts/esign-sync.py`); do not edit it by hand.
+   Raw link: https://raw.githubusercontent.com/Piggy90/cliamp-tvos/main/docs/apps.json
 
 ## Pull requests
 
