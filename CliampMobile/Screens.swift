@@ -777,6 +777,7 @@ struct MobileSettingsView: View {
                         Text("✓ \(gelukt)").font(Term.small).foregroundStyle(Term.green)
                     }
                     Text("het token blijft alleen op dit toestel").font(Term.tiny).foregroundStyle(Term.faint)
+                    Text(appVersieRegel()).font(Term.tiny).foregroundStyle(Term.faint)
                     Spacer(minLength: 40)
                 }
                 .padding(22)

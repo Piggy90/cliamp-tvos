@@ -7,6 +7,12 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Versienummer + build in Instellingen (iOS + tvOS): één regel
+  onderaan die live de CFBundleShortVersionString en
+  CFBundleVersion van de geïnstalleerde build toont, zodat de
+  draaiende build op het toestel te controleren is.
+
+### Added
 - Hub fase 2 tvOS: de Jellyfin-tab bladert nu per artiest -> album ->
   tracks (zelfde datalaag als iOS), met "alle nummers" als platte
   lijst. Homeprompt heeft één MUZIEK-ingang; de oude LOKAAL-tab

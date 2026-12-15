@@ -107,6 +107,15 @@ extension View {
     }
 }
 
+/// Versie- + buildregel zoals de geïnstalleerde bundle ze draagt
+/// (CFBundleShortVersionString / CFBundleVersion uit project.yml).
+func appVersieRegel() -> String {
+    let info = Bundle.main.infoDictionary
+    let versie = info?["CFBundleShortVersionString"] as? String ?? "?"
+    let build = info?["CFBundleVersion"] as? String ?? "?"
+    return "versie \(versie) (build \(build))"
+}
+
 func termTime(_ s: TimeInterval) -> String {
     guard s.isFinite, s >= 0 else { return "0:00" }
     let t = Int(s)

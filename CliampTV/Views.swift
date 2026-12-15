@@ -679,6 +679,7 @@ struct JellyfinSettingsView: View {
 
             Text("select = bewerken/invoeren · menu = terug naar home · het token blijft alleen op deze Apple TV")
                 .font(Term.tiny).foregroundStyle(Term.faint)
+            Text(appVersieRegel()).font(Term.tiny).foregroundStyle(Term.faint)
             Spacer()
         }
         .padding(72)
