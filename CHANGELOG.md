@@ -7,6 +7,13 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Jellyfin-tab op iOS bladert nu per artiest -> album -> tracks,
+  met "alle nummers" als platte lijst ernaast. Tracks van een
+  album komen via ParentId van de server (fallback: lokaal
+  filteren). Radio en lokaal ongewijzigd.
+
+
+### Added
 - Jellyfin-bladeren fase 1 (datalaag): artiesten en albums worden
   uit de gepagineerde tracklijst gegroepeerd (server-hiërarchie
   /Artists+ArtistIds gaf op Jellyfin 12.0.9 geen albums terug);
