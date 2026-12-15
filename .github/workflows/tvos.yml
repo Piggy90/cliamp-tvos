@@ -102,6 +102,8 @@ jobs:
             echo "apps.json al actueel, geen commit nodig"
           else
             git commit -m "esign: apps.json -> $GITHUB_REF_NAME (pijplijn)"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
 
