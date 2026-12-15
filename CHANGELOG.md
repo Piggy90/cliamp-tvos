@@ -6,6 +6,12 @@ version becomes the release body).
 
 ## [Unreleased]
 
+### Fixed
+- Hub-Jellyfinlijsten op iOS (artiesten/albums) hadden een witte
+  SwiftUI-lijstachtergrond waardoor de witte namen wit-op-wit
+  verdwenen; lijsten volgen nu de terminal-achtergrond met
+  namen in de themakleur en tellingen in dim.
+
 ### Added
 - Jellyfin-tab op iOS bladert nu per artiest -> album -> tracks,
   met "alle nummers" als platte lijst ernaast. Tracks van een

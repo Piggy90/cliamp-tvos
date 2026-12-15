@@ -105,22 +105,28 @@ struct HubJellyfinView: View {
                     } label: {
                         rijTitel("alle nummers", ondertitel: "\(tracks.count) tracks")
                     }
+                    .listRowBackground(Term.bg)
                     ForEach(artiestenZichtbaar) { artiest in
                         NavigationLink {
                             albumsScherm(voor: artiest)
                         } label: {
                             rijTitel(artiest.naam, ondertitel: ondertitel(artiest))
                         }
+                        .listRowBackground(Term.bg)
                     }
                     if artiestenZichtbaar.isEmpty && !zoektekst.isEmpty {
                         Text("$ grep \"\(zoektekst)\" — 0 treffers")
                             .font(Term.small).foregroundStyle(Term.faint)
+                            .listRowBackground(Term.bg)
                     }
                 } header: {
-                    Text("artiesten").font(Term.small)
+                    Text("artiesten").font(Term.small).foregroundStyle(Term.dim)
                 }
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .listRowSeparatorTint(Term.faint)
+            .background(Term.bg)
         }
         Spacer(minLength: 0)
     }
@@ -134,7 +140,7 @@ struct HubJellyfinView: View {
 
     private func rijTitel(_ titel: String, ondertitel: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(titel).font(Term.font).foregroundStyle(.white).lineLimit(1)
+            Text(titel).font(Term.font).foregroundStyle(Term.green).lineLimit(1)
             if !ondertitel.isEmpty {
                 Text(ondertitel).font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
             }
@@ -160,22 +166,26 @@ struct HubJellyfinView: View {
                         HStack(spacing: 12) {
                             AlbumTegel(album: album, tracks: tracks)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(album.naam).font(Term.font).foregroundStyle(.white).lineLimit(1)
+                                Text(album.naam).font(Term.font).foregroundStyle(Term.green).lineLimit(1)
                                 Text(album.aantalTracks.map { "\($0) nummers" } ?? (album.artiest ?? ""))
                                     .font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
                             }
                         }
                     }
+                    .listRowBackground(Term.bg)
                 }
                 if albums.isEmpty && !ladenDetails {
                     Text("$ geen albums voor \(artiest.naam)")
                         .font(Term.small).foregroundStyle(Term.faint)
+                        .listRowBackground(Term.bg)
                 }
             } header: {
-                Text(artiest.naam).font(Term.small)
+                Text(artiest.naam).font(Term.small).foregroundStyle(Term.dim)
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .listRowSeparatorTint(Term.faint)
         .background(Term.bg)
         .task { await laadAlbums(voor: artiest) }
     }
