@@ -120,6 +120,15 @@
       ],
       "versions": [
         {
+          "version": "0.1.23",
+          "date": "2026-12-13T00:00:00Z",
+          "localizedDescription": "Real spectrum visualizer (second stream connection, off switch saves data), favourites and sleep timer, queue UI, recent and dead streams marked, own stations (added on iPhone), ~68,000 stations via Radio Browser.",
+          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.23/CliampTV.ipa",
+          "size": 2878759,
+          "sha256": "97ea18f75b05c3c4ae5f99cb07a7516a579ac9f57db7064f7285a6dfc8526e5f",
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "0.1.22",
           "date": "2026-12-13T00:00:00Z",
           "localizedDescription": "New: favourites and a sleep timer (15/30/60 min with fade-out), shared with the iPhone app. Radio Browser with ~68,000 stations, Jellyfin and local files in a terminal look.",
@@ -135,12 +144,12 @@
           "NSLocalNetworkUsageDescription": "CliampTV connects to Jellyfin and radio on your home network."
         }
       },
-      "version": "0.1.22",
+      "version": "0.1.23",
       "versionDate": "2026-12-13T00:00:00Z",
-      "versionDescription": "New: favourites and a sleep timer (15/30/60 min with fade-out), shared with the iPhone app. Radio Browser with ~68,000 stations, Jellyfin and local files in a terminal look.",
-      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.22/CliampTV.ipa",
-      "size": 2821393,
-      "sha256": "b3aeb88b2f6ae622ac7e44c7b321c5f9008f6523bb4f383a8a8b371b791b08f2"
+      "versionDescription": "Real spectrum visualizer (second stream connection, off switch saves data), favourites and sleep timer, queue UI, recent and dead streams marked, own stations (added on iPhone), ~68,000 stations via Radio Browser.",
+      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.23/CliampTV.ipa",
+      "size": 2878759,
+      "sha256": "97ea18f75b05c3c4ae5f99cb07a7516a579ac9f57db7064f7285a6dfc8526e5f"
     }
   ]
 }
