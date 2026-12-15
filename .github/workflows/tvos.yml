@@ -102,8 +102,10 @@ jobs:
             echo "apps.json al actueel, geen commit nodig"
           else
             git commit -m "esign: apps.json -> $GITHUB_REF_NAME (pijplijn)"
+            git stash push -m "esign-werkboom" --keep-index
             git fetch origin main
             git rebase origin/main
+            git stash pop || true
             git push origin HEAD:main
           fi
 
