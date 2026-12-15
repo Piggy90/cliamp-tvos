@@ -6,6 +6,12 @@ version becomes the release body).
 
 ## [Unreleased]
 
+### Added
+- Hub fase 2 tvOS: de Jellyfin-tab bladert nu per artiest -> album ->
+  tracks (zelfde datalaag als iOS), met "alle nummers" als platte
+  lijst. Homeprompt heeft één MUZIEK-ingang; de oude LOKAAL-tab
+  blijft als vangnet bereikbaar. Focusbare rijen, Menu = home.
+
 ### Fixed
 - Hub-Jellyfinlijsten op iOS (artiesten/albums) hadden een witte
   SwiftUI-lijstachtergrond waardoor de witte namen wit-op-wit

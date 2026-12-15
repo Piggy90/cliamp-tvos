@@ -32,7 +32,10 @@ struct RootView: View {
                     TrackListView(player: player, tab: $tab, title: "$ lokaal", prompt: "bestanden in de app-map",
                                   tracks: $localTracks)
                 case 2:
-                    jellyfinScreen
+                    TvHubView(player: player, tab: $tab, tracks: $jellyTracks, foutmelding: jellyError)
+                case 6:
+                    TrackListView(player: player, tab: $tab, title: "$ lokaal", prompt: "bestanden in de app-map",
+                                  tracks: $localTracks)
                 case 3:
                     NowPlayingView(player: player, tab: $tab)
                 case 4:

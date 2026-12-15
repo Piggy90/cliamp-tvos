@@ -25,10 +25,8 @@ struct HomeTerminalView: View {
                          sub: "10 stations · live", focusedTag: 0, selectedTab: 0)
                 menuCard(icon: "magnifyingglass", title: "RADIO BROWSER",
                          sub: "zoeken in ~68.000 stations", focusedTag: 5, selectedTab: 5)
-                menuCard(icon: "folder", title: "LOKAAL",
-                         sub: "bestanden op de Apple TV", focusedTag: 1, selectedTab: 1)
-                menuCard(icon: "play.rectangle.on.rectangle", title: "JELLYFIN",
-                         sub: "je muziekserver op het lab", focusedTag: 2, selectedTab: 2)
+                menuCard(icon: "music.note.list", title: "MUZIEK",
+                         sub: "jellyfin + lokaal, per artiest/album", focusedTag: 2, selectedTab: 2)
                 menuCard(icon: "gearshape", title: "INSTELLINGEN",
                          sub: "server + token voor Jellyfin", focusedTag: 4, selectedTab: 4)
             }
@@ -216,6 +214,300 @@ struct TrackListView: View {
         }
         .buttonStyle(.plain)
         .listRowBackground(Term.panel)
+    }
+}
+
+// ── Hubscherm tvOS (fase 2): Jellyfin bladeren per artiest/album ─────────────
+// Zelfde datalaag als iOS fase 1: lokaal groeperen uit de gepagineerde
+// tracklijst, tracks per album via ParentId met lokale fallback.
+// Focusbare rijen; Menu = terug naar home.
+struct TvHubView: View {
+    @ObservedObject var player: PlayerEngine
+    @Binding var tab: Int
+    @Binding var tracks: [Track]
+    var foutmelding: String? = nil
+
+    @State private var artiesten: [JellyfinArtiest] = []
+    @State private var albumsVanArtiest: [String: [JellyfinAlbum]] = [:]
+    @State private var niveau: Niveau = .artiesten
+    @State private var gekozenArtiest: JellyfinArtiest?
+    @State private var gekozenAlbum: JellyfinAlbum?
+    @State private var tracksVanAlbum: [String: [Track]] = [:]
+    @State private var ladenDetails = false
+
+    private enum Niveau { case artiesten, albums, tracks }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack {
+                Text("$ jellyfin").font(.system(size: 36, weight: .bold, design: .monospaced)).foregroundStyle(Term.green)
+                Spacer()
+                Text(breadcrumb).font(Term.small).foregroundStyle(Term.dim)
+            }
+            Text("menu = terug naar home").font(Term.tiny).foregroundStyle(Term.faint)
+            inhoud
+            Spacer()
+        }
+        .padding(64)
+        .background(Term.bg)
+        .onExitCommand { tab = -1 }
+        .task(id: tracks.map(\.id).joined(separator: ",")) {
+            artiesten = groepeerArtiesten(tracks)
+        }
+    }
+
+    private var breadcrumb: String {
+        switch niveau {
+        case .artiesten: return "artiesten"
+        case .albums: return gekozenArtiest?.naam ?? "artiesten"
+        case .tracks: return gekozenAlbum?.naam ?? "tracks"
+        }
+    }
+
+    @ViewBuilder
+    private var inhoud: some View {
+        if let foutmelding, tracks.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("kon jellyfin niet laden").font(Term.font).foregroundStyle(Term.amber)
+                Text(foutmelding).font(Term.small).foregroundStyle(Term.dim)
+                Text("open Instellingen om server en token in te vullen, dan hier opnieuw").font(Term.tiny).foregroundStyle(Term.faint)
+            }
+        } else if tracks.isEmpty {
+            Text("$ (leeg) — nog geen nummers gevonden")
+                .font(Term.font).foregroundStyle(Term.faint)
+        } else {
+            switch niveau {
+            case .artiesten: artiestenLijst
+            case .albums: albumsLijst
+            case .tracks: tracksLijst
+            }
+        }
+    }
+
+    private var artiestenLijst: some View {
+        List {
+            Section {
+                Button {
+                    gekozenAlbum = nil
+                    niveau = .tracks
+                } label: {
+                    rij(label: "alle nummers", onder: "\(tracks.count) tracks")
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(Term.panel)
+                ForEach(artiesten) { artiest in
+                    Button {
+                        gekozenArtiest = artiest
+                        niveau = .albums
+                        Task { await laadAlbums(voor: artiest) }
+                    } label: {
+                        rij(label: artiest.naam, onder: ondertitel(artiest))
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Term.panel)
+                }
+            } header: {
+                Text("artiesten").font(Term.small).foregroundStyle(Term.dim)
+            }
+        }
+        .listStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var albumsLijst: some View {
+        let albums = gekozenArtiest.flatMap { albumsVanArtiest[$0.id] } ?? []
+        List {
+            Section {
+                ForEach(albums) { album in
+                    Button {
+                        gekozenAlbum = album
+                        niveau = .tracks
+                        Task { await laadTracks(album: album) }
+                    } label: {
+                        HStack(spacing: 20) {
+                            TvAlbumTegel(album: album, tracks: tracks)
+                                .frame(width: 64, height: 64)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(album.naam).font(Term.font).foregroundStyle(Term.green).lineLimit(1)
+                                Text(album.aantalTracks.map { "\($0) nummers" } ?? (album.artiest ?? ""))
+                                    .font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
+                            }
+                            Spacer()
+                            Text("▸").font(Term.small).foregroundStyle(Term.faint)
+                        }
+                        .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Term.panel)
+                }
+                if albums.isEmpty && !ladenDetails {
+                    Text("$ geen albums voor \(gekozenArtiest?.naam ?? "")")
+                        .font(Term.small).foregroundStyle(Term.faint)
+                        .listRowBackground(Term.panel)
+                }
+            } header: {
+                Text(gekozenArtiest?.naam ?? "").font(Term.small).foregroundStyle(Term.dim)
+            }
+            Button {
+                niveau = .artiesten
+            } label: {
+                Text("‹ artiesten").font(Term.small).foregroundStyle(Term.dim)
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(Term.panel)
+        }
+        .listStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var tracksLijst: some View {
+        let album = gekozenAlbum
+        let lijst = album.flatMap { tracksVanAlbum[$0.id] } ?? tracks.filter { $0.album == album?.naam }
+        List {
+            Section {
+                ForEach(Array(lijst.enumerated()), id: \.element.id) { (i, track) in
+                    Button {
+                        player.play(queue: lijst, at: i)
+                        NotificationCenter.default.post(name: .cliampOpenNowPlaying, object: nil)
+                    } label: {
+                        HStack(spacing: 20) {
+                            Text(String(format: "%02d", i + 1)).font(Term.small).foregroundStyle(Term.faint)
+                            TrackThumb(track: track)
+                                .frame(width: 64, height: 64)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            Text(track.title).font(Term.font).foregroundStyle(.white).lineLimit(1)
+                            Text(track.artist).font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
+                            Spacer()
+                            if player.currentTrack?.id == track.id {
+                                Text(player.isPlaying ? "▶ speelt" : "❚❚ gepauzeerd")
+                                    .font(Term.small).foregroundStyle(Term.amber)
+                            } else if let d = track.duration {
+                                Text(termTime(d)).font(Term.small).foregroundStyle(Term.faint)
+                            }
+                        }
+                        .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Term.panel)
+                }
+                if lijst.isEmpty {
+                    Text("$ geen nummers in dit album")
+                        .font(Term.small).foregroundStyle(Term.faint)
+                        .listRowBackground(Term.panel)
+                }
+            } header: {
+                Text(album?.naam ?? "alle nummers").font(Term.small).foregroundStyle(Term.dim)
+            }
+            Button {
+                niveau = album != nil ? .albums : .artiesten
+            } label: {
+                Text(album != nil ? "‹ albums" : "‹ artiesten").font(Term.small).foregroundStyle(Term.dim)
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(Term.panel)
+        }
+        .listStyle(.plain)
+    }
+
+    private func rij(label: String, onder: String) -> some View {
+        HStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(Term.font).foregroundStyle(Term.green).lineLimit(1)
+                if !onder.isEmpty {
+                    Text(onder).font(Term.small).foregroundStyle(Term.dim).lineLimit(1)
+                }
+            }
+            Spacer()
+            Text("▸").font(Term.small).foregroundStyle(Term.faint)
+        }
+        .padding(.vertical, 8)
+    }
+
+    private func ondertitel(_ artiest: JellyfinArtiest) -> String {
+        var delen: [String] = []
+        if let n = artiest.aantalAlbums { delen.append("\(n) albums") }
+        if let n = artiest.aantalTracks { delen.append("\(n) nummers") }
+        return delen.joined(separator: " · ")
+    }
+
+    // MARK: - Laden (spiegelt iOS HubJellyfinView)
+
+    private func laadAlbums(voor artiest: JellyfinArtiest) async {
+        guard albumsVanArtiest[artiest.id] == nil else { return }
+        ladenDetails = true
+        defer { ladenDetails = false }
+        albumsVanArtiest[artiest.id] = groepeerAlbums(tracks, artiest: artiest.naam)
+    }
+
+    private func laadTracks(album: JellyfinAlbum) async {
+        guard tracksVanAlbum[album.id] == nil else { return }
+        ladenDetails = true
+        defer { ladenDetails = false }
+        if let vanServer = try? await Providers.jellyfinTracks(vanAlbum: album, settings: JellyfinSettings.load()),
+           !vanServer.isEmpty {
+            tracksVanAlbum[album.id] = vanServer
+        } else {
+            tracksVanAlbum[album.id] = tracks.filter { $0.album == album.naam }
+        }
+    }
+
+    private func groepeerArtiesten(_ tracks: [Track]) -> [JellyfinArtiest] {
+        var perSleutel: [String: (naam: String, albums: Set<String>, tracks: Int)] = [:]
+        for track in tracks {
+            let eerste = track.artist.split(separator: ",").first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? ""
+            let naam = eerste.isEmpty ? "Onbekende artiest" : eerste
+            let sleutel = naam.lowercased()
+            var invoer = perSleutel[sleutel] ?? (naam: naam, albums: [], tracks: 0)
+            if let album = track.album, !album.isEmpty { invoer.albums.insert(album) }
+            invoer.tracks += 1
+            invoer.naam = naam
+            perSleutel[sleutel] = invoer
+        }
+        return perSleutel.values
+            .map { JellyfinArtiest(id: $0.naam.lowercased(), naam: $0.naam,
+                                   aantalAlbums: $0.albums.count, aantalTracks: $0.tracks) }
+            .sorted { $0.naam.localizedCaseInsensitiveCompare($1.naam) == .orderedAscending }
+    }
+
+    private func groepeerAlbums(_ tracks: [Track], artiest: String?) -> [JellyfinAlbum] {
+        let gefilterd = artiest.map { a in
+            tracks.filter { $0.artist.lowercased().contains(a.lowercased()) }
+        } ?? tracks
+        struct Sleutel: Hashable { let albumId: String?; let naam: String }
+        var perSleutel: [Sleutel: (artiest: String?, tracks: Int)] = [:]
+        for track in gefilterd {
+            guard let naam = track.album, !naam.isEmpty else { continue }
+            let sleutel = Sleutel(albumId: track.albumId, naam: naam)
+            var invoer = perSleutel[sleutel] ?? (artiest: track.artist, tracks: 0)
+            invoer.tracks += 1
+            perSleutel[sleutel] = invoer
+        }
+        return Array(perSleutel).map { sleutel, invoer in
+            JellyfinAlbum(id: sleutel.albumId ?? sleutel.naam, naam: sleutel.naam,
+                          artiest: invoer.artiest, aantalTracks: invoer.tracks)
+        }.sorted { $0.naam.localizedCaseInsensitiveCompare($1.naam) == .orderedAscending }
+    }
+}
+
+// Albumtegel tvOS: cover van de eerste track van het album, anders initiaal.
+private struct TvAlbumTegel: View {
+    var album: JellyfinAlbum
+    var tracks: [Track]
+
+    var body: some View {
+        Group {
+            if let eerste = tracks.first(where: { $0.album == album.naam }),
+               let url = eerste.artworkURL {
+                ArtworkImage(url: url, token: eerste.artworkToken)
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8).fill(Term.panel)
+                    Text(String(album.naam.prefix(1)).uppercased())
+                        .font(Term.font).foregroundStyle(Term.green)
+                }
+            }
+        }
     }
 }
 
