@@ -41,6 +41,15 @@
       ],
       "versions": [
         {
+          "version": "0.1.14",
+          "date": "2026-12-14T00:00:00Z",
+          "localizedDescription": "Real spectrum (second stream connection, off switch saves data), favourites and sleep timer, $ grep search, own stations, queue UI, recent/dead streams, lyrics + offline downloads, Siri commands.",
+          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/ios-v0.1.14/CliampMobile.ipa",
+          "size": 2667991,
+          "sha256": "e09c8341da45bc704cfd8e6708a4605c7ca21f8b648b3b3e58480c215a25e795",
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "0.1.11",
           "date": "2026-12-14T00:00:00Z",
           "localizedDescription": "Search ($ grep) in Jellyfin/local/radio lists, station info on long-press, and an AirPlay button on Now Playing. Plus VoiceOver labels and haptics from 0.1.10.",
@@ -74,12 +83,12 @@
           "NSLocalNetworkUsageDescription": "Cliamp connects to Jellyfin and radio on your home network."
         }
       },
-      "version": "0.1.11",
+      "version": "0.1.14",
       "versionDate": "2026-12-14T00:00:00Z",
-      "versionDescription": "Search ($ grep) in Jellyfin/local/radio lists, station info on long-press, and an AirPlay button on Now Playing. Plus VoiceOver labels and haptics from 0.1.10.",
-      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/ios-v0.1.11/CliampMobile.ipa",
-      "size": 2552145,
-      "sha256": "e6c04a15157178f591f91045ca8af2efa8fec395e28bda8475a69cd190c86967"
+      "versionDescription": "Real spectrum (second stream connection, off switch saves data), favourites and sleep timer, $ grep search, own stations, queue UI, recent/dead streams, lyrics + offline downloads, Siri commands.",
+      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/ios-v0.1.14/CliampMobile.ipa",
+      "size": 2667991,
+      "sha256": "e09c8341da45bc704cfd8e6708a4605c7ca21f8b648b3b3e58480c215a25e795"
     },
     {
       "name": "CliampTV",
