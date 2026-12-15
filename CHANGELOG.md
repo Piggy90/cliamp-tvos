@@ -4,7 +4,121 @@ All notable changes to CliampTV are documented here. This file is the source for
 GitHub Release notes (same mechanism as Hobbithole Dashboard: the section for a
 version becomes the release body).
 
-## [Unreleased]
+## [ios-v0.1.14] - 2026-12-15
+
+### Changed
+- Now Playing compacter op iOS: artwork 260 -> 200pt, meter
+  90 -> 70pt, wachtrij max 140 -> 100pt, tussenruimte 24 -> 14pt.
+  Het hele scherm is scrollbaar als vangnet, maar past normaal
+  in één beeld. Spectrum-diagnose-regel verwijderd.
+
+
+### Fixed
+- Spectrum-meting leest de stream nu in grotere brokken
+  (32768 bytes) en slaat analysepogingen over zolang een
+  vorige nog loopt, zodat de MainActor niet verstopt raakt
+  en blk doorloopt (hang/herstel uit Drive).
+
+
+### Fixed
+- Spectrum-converter wordt na de wachtstatus gereset en krijgt
+  hetzelfde pakket opnieuw aangeboden. De wachtcode alleen liet
+  hem in fouttoestand hangen (blk stopte na ~1 seconde terwijl
+  pkt en de muziek doorliepen).
+
+
+### Fixed
+- Spectrum-converter zegt nu "wacht op meer input" (eigen
+  statuscode) in plaats van 0 pakketten met status 0 als de
+  Input-callback leeg is. AudioConverter las het oude gedrag als
+  einde van de stream en leverde na ~2 seconden niets meer,
+  terwijl pakketten bleven binnenstromen.
+
+
+### Fixed
+- Spectrum-meters gaten nu op "speelt er iets" (isPlaying) i.p.v.
+  het dode audioLevel dat sinds het verwijderen van de nep-puls
+  op 0 bleef staan. Gecorrigeerd door de andere agent
+  (cliamp-spectrum-gate.patch); tvOS-aanroepen idem.
+
+
+### Added
+- Echt spectrum via een tweede verbinding: de stream wordt apart
+  opgehaald, MP3/AAC gedecodeerd naar PCM (AudioFileStream +
+  AudioConverter) en daarop FFT gerekend. De AVPlayer-tap bleek
+  bij live streams nooit data te leveren. Instelling
+  "echt spectrum" in Instellingen -> visualizer (standaard aan;
+  uit = nep-puls zonder extra dataverbruik, onthouden). De meting
+  kan een fractie achterlopen op het geluid.
+
+
+### Added
+
+### Added
+- Echt spectrum op iOS: audio-tap (MTAudioProcessingTap) + FFT
+  (Accelerate) met 24 logaritmische banden van 40 Hz tot 16 kHz en
+  zachte val. De brick meter leest nu echte banden (bas links,
+  hoog rechts); de nep-puls (sinusgolf) is eruit. De analyzer zit
+  in Shared, tvOS-weergave volgt later.
+
+### Added
+- Siri / App Intents op iOS: "Speel <station> in Cliamp" zoekt in
+  eigen stations en favorieten, daarna in Radio Browser, en speelt
+  direct af; "Pauzeer Cliamp" pauzeert. Gedeelde PlayerEngine.shared
+  zodat Siri dezelfde speler bedient als de UI. Werkt na één keer
+  de app openen na installatie.
+
+### Added
+- Songteksten op iOS: "tekst"-knop in Now Playing bij Jellyfin-tracks
+  haalt de lyrics van de server (`/Audio/<id>/Lyrics`) in een
+  terminal-sheet; zonder songtekst op de server staat er eerlijk
+  "geen songtekst op de server".
+- Offline downloads op iOS: download-knop (↓) in Now Playing bewaart
+  het bestand in Documents/Downloads en speelt daarna lokaal, ook
+  zonder netwerk. Opnieuw tikken verwijdert de download.
+  ↓✓ betekent: staat offline klaar. Per nummer, nog geen heel
+  album in één tik.
+
+### Added
+- tvOS parity with iOS: radio list gets eigen stations, favorites
+  (★) and recent played sections on top, with "✘ startte niet" for
+  stations that recently failed to start. Now Playing gains a
+  favorite button (★/☆), a sleep-timer button (☾, 30 min or off),
+  the "nu: …" ICY line and the buffer/reconnect status line.
+  Own stations can be played on tvOS if added on iOS; adding one
+  with the remote is deliberately not built.
+
+### Added
+- Queue UI on Now Playing: shuffle (`⇄`/`⇄*`) and repeat
+  (`↺`/`↺*`/`↺¹`) glyph buttons next to the star/AirPlay row, green
+  when on, with VoiceOver labels. Below the transport keys, a
+  `$ queue (current/total)` list (max 140pt, scrollable) appears
+  whenever the queue has more than one item; the current track is
+  marked with ▶ and tapping a row jumps straight to it. Radio with
+  a single station keeps the list hidden.
+
+
+### Added
+- Add your own station in the Radio Browser tab: name + stream URL
+  (http/https checked, friendly error otherwise). Own stations sit
+  in their own section at the top, play as their own queue, delete
+  via swipe, persist across restarts, and can be favorited. Direct
+  stream URL required (.m3u/.pls links are not unpacked).
+- Buffer indicator: `$ bufferen…` in Now Playing while a stream
+  starts or stalls, gone as soon as it plays.
+- Auto-reconnect for radio: a stream hanging longer than 10 seconds
+  reconnects by itself, with status line
+  `$ verbinding weg — opnieuw verbinden (poging N)`. Maximum 5 tries.
+- Earlier heard: the last ICY title per station is kept and shown in
+  the long-press menu as "eerder: …".
+
+### Fixed
+- Mini-player close (x) now really stops playback: pauses, empties
+  the queue, cancels the sleep timer and clears Now Playing, so the
+  lock screen and Control Center show nothing afterwards. The
+  VoiceOver label reads "stop en sluit mini-speler".
+
+## [v0.1.23] - 2026-12-15
 
 ### Changed
 - Now Playing compacter op iOS: artwork 260 -> 200pt, meter
@@ -54,34 +168,16 @@ version becomes the release body).
 
 ### Added
 - tvOS-weergave van het echte spectrum aangesloten: SpectrumView
-  leest nu SpectrumAnalyzer.banden (laag links, hoog rechts) in de
+  leest nu StreamSpectrum.banden (laag links, hoog rechts) in de
   strip en in Now Playing; de oude nep-profielvorm is weg.
 
 
 ### Added
-- Echt spectrum op iOS: audio-tap (MTAudioProcessingTap) + FFT
-  (Accelerate) met 24 logaritmische banden van 40 Hz tot 16 kHz en
-  zachte val. De brick meter leest nu echte banden (bas links,
-  hoog rechts); de nep-puls (sinusgolf) is eruit. De analyzer zit
-  in Shared, tvOS-weergave volgt later.
 
 ### Added
-- Siri / App Intents op iOS: "Speel <station> in Cliamp" zoekt in
-  eigen stations en favorieten, daarna in Radio Browser, en speelt
-  direct af; "Pauzeer Cliamp" pauzeert. Gedeelde PlayerEngine.shared
-  zodat Siri dezelfde speler bedient als de UI. Werkt na één keer
-  de app openen na installatie.
 
 ### Added
-- Songteksten op iOS: "tekst"-knop in Now Playing bij Jellyfin-tracks
-  haalt de lyrics van de server (`/Audio/<id>/Lyrics`) in een
-  terminal-sheet; zonder songtekst op de server staat er eerlijk
-  "geen songtekst op de server".
-- Offline downloads op iOS: download-knop (↓) in Now Playing bewaart
-  het bestand in Documents/Downloads en speelt daarna lokaal, ook
-  zonder netwerk. Opnieuw tikken verwijdert de download.
-  ↓✓ betekent: staat offline klaar. Per nummer, nog geen heel
-  album in één tik.
+
 
 ### Added
 - tvOS parity with iOS: radio list gets eigen stations, favorites

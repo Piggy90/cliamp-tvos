@@ -83,7 +83,7 @@ jobs:
           python3 scripts/esign-sync.py \
             dev.hobbithole.cliampMobile "$ver" build/CliampMobile.ipa \
             "https://github.com/${{ github.repository }}/releases/download/$GITHUB_REF_NAME/CliampMobile.ipa" \
-            "Search ($ grep) in Jellyfin/local/radio lists, station info on long-press, and an AirPlay button on Now Playing. Plus VoiceOver labels and haptics from 0.1.10."
+            "Real spectrum (second stream connection, off switch saves data), favourites and sleep timer, $ grep search, own stations, queue UI, recent/dead streams, lyrics + offline downloads, Siri commands."
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/apps.json

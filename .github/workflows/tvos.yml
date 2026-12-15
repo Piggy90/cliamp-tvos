@@ -94,7 +94,7 @@ jobs:
           python3 scripts/esign-sync.py \
             dev.hobbithole.cliampTV "$ver" build/CliampTV.ipa \
             "https://github.com/${{ github.repository }}/releases/download/$GITHUB_REF_NAME/CliampTV.ipa" \
-            "New: favourites and a sleep timer (15/30/60 min with fade-out), shared with the iPhone app. Radio Browser with ~68,000 stations, Jellyfin and local files in a terminal look."
+            "Real spectrum visualizer (second stream connection, off switch saves data), favourites and sleep timer, queue UI, recent and dead streams marked, own stations (added on iPhone), ~68,000 stations via Radio Browser."
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/apps.json

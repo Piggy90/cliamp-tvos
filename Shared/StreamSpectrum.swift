@@ -15,17 +15,10 @@ final class StreamSpectrum: ObservableObject {
     @Published private(set) var banden: [Float] = Array(repeating: 0, count: bandAantal)
     private var doelBanden: [Float] = Array(repeating: 0, count: bandAantal)
     private var interpolatieTaak: Task<Void, Never>?
-    @Published private(set) var diagnose: String = "nog geen blokken"
-    private(set) var buffersGezien = 0
-    private(set) var bytesGezien = 0
-    private(set) var pakkettenGezien = 0
-    private(set) var laatsteStatus: OSStatus = 0
-    // Eigen code voor "input nog niet klaar, vraag later opnieuw".
+        // Eigen code voor "input nog niet klaar, vraag later opnieuw".
     // Nooit noErr/0 met 0 pakketten teruggeven: AudioConverter leest
     // dat als einde van de stream en levert daarna niets meer.
     static let wachtOpInput: OSStatus = 0x77616974 // 'wait'
-    private(set) var wachtStatus: OSStatus = 0
-    private(set) var resets = 0
     private var bezigMetAnalyse = false
     @Published var echtAan: Bool = UserDefaults.standard.object(forKey: "cliamp.spectrumEcht") as? Bool ?? true {
         didSet { UserDefaults.standard.set(echtAan, forKey: "cliamp.spectrumEcht") }
@@ -113,24 +106,13 @@ final class StreamSpectrum: ObservableObject {
         let decoder = StreamDecoder(onPakketten: { [weak self] aantal, status in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.pakkettenGezien += Int(aantal)
-                self.laatsteStatus = status
-                if status == StreamSpectrum.wachtOpInput {
-                    self.wachtStatus = status
-                    self.resets += 1
-                }
-                self.diagnose = "pkt \(self.pakkettenGezien) | blk \(self.buffersGezien) | st \(status) | w \(self.wachtStatus) | r \(self.resets)"
             }
         }) { [weak self] samples in
             Task { @MainActor [weak self] in
             guard let self, !self.bezigMetAnalyse else { return }
             self.bezigMetAnalyse = true
             defer { self.bezigMetAnalyse = false }
-            self.buffersGezien += 1
             self.analyseer(samples)
-            if self.buffersGezien % 30 == 0 {
-                self.diagnose = "blokken \(self.buffersGezien) | meting: stream-decoder"
-            }
         }
         }
         var buffer = Data()
@@ -139,11 +121,9 @@ final class StreamSpectrum: ObservableObject {
             for try await byte in bytes {
                 if Task.isCancelled { return }
                 buffer.append(byte)
-                bytesGezien += 1
                 if buffer.count >= 4096 {
                     decoder.voer(buffer)
                     buffer.removeAll(keepingCapacity: true)
-                    diagnose = "bytes \(bytesGezien) | pkt \(pakkettenGezien) | blk \(buffersGezien) | st \(laatsteStatus)"
                 }
             }
         } catch {
