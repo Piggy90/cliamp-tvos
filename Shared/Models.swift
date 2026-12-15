@@ -14,6 +14,9 @@ struct Track: Identifiable, Hashable {
     /// Alleen voor Jellyfin-covers: het token waarmee de afbeelding geladen wordt.
     /// Staat nooit in de URL zelf en wordt nooit gelogd.
     var artworkToken: String?
+    /// Alleen Jellyfin: server-id van het album (voor bladeren per album).
+    /// Leeg bij radio/lokaal; snapshots bewaren hem niet mee (herbouw bij spelen).
+    var albumId: String? = nil
     var source: Source
     /// Alleen voor lokale bestanden: de cover die in het bestand zelf zit.
     var embeddedArtwork: Data? = nil
@@ -55,6 +58,23 @@ struct RadioStation: Identifiable, Hashable {
               album: nil, duration: nil, streamURL: URL(string: url)!,
               artworkURL: logoURL, artworkToken: nil, source: .radio)
     }
+}
+
+/// Artiest of album uit Jellyfin-bladeren: naam + server-id +
+/// optioneel het aantal tracks. Bewust los van `Track`, zodat de
+/// navigatie (artiest → album → tracks) geen streams hoeft te laden.
+struct JellyfinArtiest: Identifiable, Hashable {
+    let id: String
+    var naam: String
+    var aantalAlbums: Int? = nil
+    var aantalTracks: Int? = nil
+}
+
+struct JellyfinAlbum: Identifiable, Hashable {
+    let id: String
+    var naam: String
+    var artiest: String?
+    var aantalTracks: Int? = nil
 }
 
 struct JellyfinItem: Decodable {

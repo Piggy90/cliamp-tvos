@@ -7,6 +7,15 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Jellyfin-bladeren fase 1 (datalaag): artiesten en albums worden
+  uit de gepagineerde tracklijst gegroepeerd (server-hiërarchie
+  /Artists+ArtistIds gaf op Jellyfin 12.0.9 geen albums terug);
+  tracks per album via ParentId waar de AlbumId bekend is.
+  `jellyfinTracks` pagineert nu tot de volledige bibliotheek
+  in plaats van bij Limit=200 af te kappen.
+
+
+### Added
 - Volume-normalisatie (iOS + tvOS): zachte limiter tussen stations
   die alleen dempt (nooit versterkt), instelbaar in Instellingen.
 - Crossfade bij station-/trackwissel: nieuwe bron komt in twee
