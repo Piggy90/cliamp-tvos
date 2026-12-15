@@ -4,6 +4,17 @@ All notable changes to CliampTV are documented here. This file is the source for
 GitHub Release notes (same mechanism as Hobbithole Dashboard: the section for a
 version becomes the release body).
 
+## [Unreleased]
+
+### Added
+- Volume-normalisatie (iOS + tvOS): zachte limiter tussen stations
+  die alleen dempt (nooit versterkt), instelbaar in Instellingen.
+- Crossfade bij station-/trackwissel: nieuwe bron komt in twee
+  seconden zacht binnen in plaats van een harde knip (uitzetbaar).
+- Wekker-radio op iOS: station + tijd kiezen in Instellingen,
+  speelt op de afgesproken tijd af; lokale notificatie als
+  vangnet wanneer iOS het proces heeft beëindigd.
+
 ## [ios-v0.1.14] - 2026-12-15
 
 ### Changed

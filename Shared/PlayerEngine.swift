@@ -16,6 +16,35 @@ final class PlayerEngine: ObservableObject {
     @Published var progress: TimeInterval = 0
     @Published var duration: TimeInterval = 0
     @Published var volumeDB: Double = 0
+    /// Volume-normalisatie: zachte limiter tussen stations, zodat
+    /// een luid station niet schrikt bij het zappen. Aan/uit en
+    /// doelsterkte worden op het toestel bewaard.
+    @Published var limiterAan: Bool =
+        UserDefaults.standard.object(forKey: "cliamp.limiterAan") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(limiterAan, forKey: "cliamp.limiterAan") }
+    }
+    /// Doeluitgangsniveau van de limiter in dBFS (negatief = zachter).
+    @Published var limiterDoelDB: Double =
+        UserDefaults.standard.object(forKey: "cliamp.limiterDoelDB") as? Double ?? -1.0 {
+        didSet { UserDefaults.standard.set(limiterDoelDB, forKey: "cliamp.limiterDoelDB") }
+    }
+    /// Actuele limiter-gain voor het huidige item (0 dB = ongemoeid).
+    @Published private(set) var limiterGainDB: Double = 0
+    /// Crossfade bij station-/trackwissel (seconden; 0 = uit/harde knip).
+    @Published var crossfadeSeconden: Double =
+        UserDefaults.standard.object(forKey: "cliamp.crossfadeSeconden") as? Double ?? 2.0 {
+        didSet { UserDefaults.standard.set(crossfadeSeconden, forKey: "cliamp.crossfadeSeconden") }
+    }
+    /// Gemaks-aan/uit voor de instelling (0 uit, 2s aan).
+    var crossfadeAan: Bool {
+        get { crossfadeSeconden > 0 }
+        set { crossfadeSeconden = newValue ? 2.0 : 0 }
+    }
+    private var crossfadeTaak: Task<Void, Never>?
+    /// Geplande wekker (wekker-radio): absolute tijd + gekozen track.
+    @Published private(set) var wekkerTijd: Date?
+    private var wekkerTaak: Task<Void, Never>?
+    private var wekkerTrack: Track?
     /// Live audioniveau voor de visualizer (0...1), bijgewerkt in de tap-callback.
     @Published var audioLevel: Float = 0
     @Published var shuffleOn: Bool = false
@@ -110,11 +139,20 @@ final class PlayerEngine: ObservableObject {
         startICYProbe(for: track)
         let item = AVPlayerItem(url: OfflineStore.shared.lokaleURL(track) ?? track.streamURL)
         StreamSpectrum.shared.start(url: track.streamURL)
+        let hadItem = player.currentItem != nil
         player.replaceCurrentItem(with: item)
+        pasLimiterToe(track)
+        if autoplay, hadItem, crossfadeSeconden > 0 {
+            startCrossfadeIn()
+        }
         // Koppel meteen aan de nieuwe item-lengte.
         duration = track.duration ?? 0
         progress = keepProgress ? progress : 0
         if autoplay { player.play(); isPlaying = true } else { isPlaying = false }
+        if crossfadeSeconden <= 0 || !hadItem {
+            player.volume = effectiefVolume
+            volumeVoorFade = player.volume
+        }
         reconnectPogingen = 0
         wachtSinds = nil
         statusRegel = autoplay ? "bufferen…" : nil
@@ -346,6 +384,8 @@ final class PlayerEngine: ObservableObject {
         wachtSinds = nil
         reconnectPogingen = 0
         statusRegel = nil
+        crossfadeTaak?.cancel(); crossfadeTaak = nil
+        annuleerWekker()
         StreamSpectrum.shared.stop()
         audioLevel = 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
@@ -391,10 +431,77 @@ final class PlayerEngine: ObservableObject {
         repeatMode = repeatMode == .off ? .all : (repeatMode == .all ? .one : .off)
     }
 
+    /// Limiter per item: schat de luidheid uit de bitrate/stream-info
+    /// wanneer bekend, anders neutraal. Past alleen demping toe
+    /// (nooit versterken boven de uitgang), zodat een luid station
+    /// zachter wordt en een zacht station ongemoeid blijft.
+    private func pasLimiterToe(_ track: Track) {
+        guard limiterAan else {
+            limiterGainDB = 0
+            return
+        }
+        // Heuristiek: hogere bitrate = gemiddeld luider gemasterd.
+        // Zonder stream-info neutraal laten (geen gok-gain).
+        guard let kbps = track.streamInfo?.bitrateKbps, kbps > 0 else {
+            limiterGainDB = 0
+            return
+        }
+        // Referentie 128 kbps = 0 dB; daarboven dempen tot het doel.
+        let overschotDB = 20 * log10(Double(kbps) / 128.0)
+        let doel = min(0.0, limiterDoelDB)
+        limiterGainDB = overschotDB > 0 ? max(doel - overschotDB, -12.0) : 0
+    }
+
+    /// Effectief uitgangsvolume: basis (volumeDB) x limiter-gain.
+    private var effectiefVolume: Float {
+        Float(pow(10.0, (volumeDB + limiterGainDB) / 20.0))
+    }
+
+    private func startCrossfadeIn() {
+        crossfadeTaak?.cancel()
+        let secs = crossfadeSeconden
+        let doel = effectiefVolume
+        player.volume = 0
+        crossfadeTaak = Task { @MainActor [weak self] in
+            let stappen = max(1, Int(secs * 10))
+            for stap in 1...stappen {
+                if Task.isCancelled { return }
+                guard let self else { return }
+                self.player.volume = doel * Float(stap) / Float(stappen)
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            if let self { self.player.volume = doel }
+        }
+    }
+
+    /// Wekker-radio: speelt op `datum` het gekozen station/track af.
+    /// Wordt door de engine zelf afgevuurd (app hoeft niet open te staan
+    /// zolang het proces leeft; iOS kan het proces in de achtergrond
+    /// beëindigen, dan vuurt de lokale notificatie als vangnet).
+    func zetWekker(op datum: Date, track: Track) {
+        annuleerWekker()
+        wekkerTijd = datum
+        wekkerTrack = track
+        let interval = max(0, datum.timeIntervalSinceNow)
+        wekkerTaak = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            guard let self, !Task.isCancelled, let track = self.wekkerTrack else { return }
+            self.annuleerWekker()
+            self.play(queue: [track], at: 0)
+        }
+    }
+
+    func annuleerWekker() {
+        wekkerTaak?.cancel(); wekkerTaak = nil
+        wekkerTijd = nil
+        wekkerTrack = nil
+    }
+
     func setVolume(_ db: Double) {
         volumeDB = db
-        // 0 dB = volle schaal; negatief verzwakt. AVPlayer-volume is lineair 0...1.
-        player.volume = Float(pow(10.0, db / 20.0))
+        // 0 dB = volle schaal; negatief verzwakt. De limiter-gain
+        // van het huidige item zit er altijd tussen.
+        player.volume = effectiefVolume
         volumeVoorFade = player.volume
     }
 

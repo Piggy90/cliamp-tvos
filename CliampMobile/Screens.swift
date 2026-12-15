@@ -681,6 +681,7 @@ struct MobileSettingsView: View {
     var onSaved: () async -> String
     @StateObject private var thema = ThemeStore.shared
     @ObservedObject private var spectrumInst = StreamSpectrum.shared
+    @ObservedObject private var geluidsInst = PlayerEngine.shared
     @State private var server = JellyfinSettings.load().serverURL
     @State private var token = JellyfinSettings.load().accessToken
     @State private var apiKey = JellyfinSettings.load().apiKey
@@ -719,6 +720,26 @@ struct MobileSettingsView: View {
                             .buttonStyle(.plain)
                         }
                     }
+
+                    Text("wekker-radio").font(Term.small).foregroundStyle(Term.dim)
+                    WekkerSectie(player: PlayerEngine.shared)
+                    Text("geluid").font(Term.small).foregroundStyle(Term.dim)
+                    Toggle(isOn: $geluidsInst.limiterAan) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("volume-normalisatie").font(Term.small).foregroundStyle(.white)
+                            Text("zachte limiter tussen stations; voorkomt schrikken")
+                                .font(Term.tiny).foregroundStyle(Term.faint)
+                        }
+                    }
+                    .tint(Term.green)
+                    Toggle(isOn: $geluidsInst.crossfadeAan) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("crossfade bij wissel").font(Term.small).foregroundStyle(.white)
+                            Text("twee seconden zacht binnenkomen i.p.v. een harde knip")
+                                .font(Term.tiny).foregroundStyle(Term.faint)
+                        }
+                    }
+                    .tint(Term.green)
 
                     Text("visualizer").font(Term.small).foregroundStyle(Term.dim)
                     Toggle(isOn: $spectrumInst.echtAan) {
@@ -827,4 +848,75 @@ struct AirPlayKnop: UIViewRepresentable {
         return picker
     }
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+}
+
+
+// ── Wekker-radio (iOS): station kiezen + tijd, lokale notificatie als vangnet ──
+struct WekkerSectie: View {
+    @ObservedObject var player: PlayerEngine
+    @State private var gekozen: Track?
+    @State private var tijd = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var melding: String?
+    @State private var bezig = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                DatePicker("", selection: $tijd, displayedComponents: [.hourAndMinute])
+                    .labelsHidden()
+                Button {
+                    zetWekker()
+                } label: {
+                    Text(bezig ? "bezig…" : "zet wekker").font(Term.small).foregroundStyle(Term.green)
+                }
+                .disabled(gekozen == nil || bezig)
+                if player.wekkerTijd != nil {
+                    Button("wekker uit") { annuleer() }
+                }
+            }
+            if let gekozen {
+                Text("station: \(gekozen.title)").font(Term.tiny).foregroundStyle(Term.faint)
+            } else {
+                Text("kies eerst een station hierboven of in de radio-tab").font(Term.tiny).foregroundStyle(Term.faint)
+            }
+            if let melding {
+                Text(melding).font(Term.tiny).foregroundStyle(Term.dim)
+            }
+            if let wt = player.wekkerTijd {
+                Text("wekker aan: \(wt.formatted(date: .omitted, time: .shortened))")
+                    .font(Term.tiny).foregroundStyle(Term.green)
+            }
+        }
+        .onAppear {
+            // Laatst gespeelde radio-track als standaardkeuze.
+            gekozen = player.currentTrack
+        }
+    }
+
+    private func zetWekker() {
+        guard let track = gekozen else { return }
+        bezig = true
+        melding = nil
+        Task {
+            let toegestaan = await WekkerMelding.vraagToestemming()
+            var datum = tijd
+            if datum <= Date() {
+                datum = Calendar.current.date(byAdding: .day, value: 1, to: datum) ?? datum
+            }
+            player.zetWekker(op: datum, track: track)
+            if toegestaan {
+                WekkerMelding.plan(tijd: datum, station: track.title)
+                melding = "wekker gezet voor \(track.title)"
+            } else {
+                melding = "wekker gezet (geen notificatie-toestemming; stuurt af als de app open/leeft)"
+            }
+            bezig = false
+        }
+    }
+
+    private func annuleer() {
+        player.annuleerWekker()
+        WekkerMelding.annuleer()
+        melding = "wekker uit"
+    }
 }
