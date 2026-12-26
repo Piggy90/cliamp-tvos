@@ -41,6 +41,15 @@
       ],
       "versions": [
         {
+          "version": "0.1.15",
+          "date": "2026-12-26T00:00:00Z",
+          "localizedDescription": "Now playing: artist, title and cover for eight Dutch stations, Jellyfin by artist and album, crossfade, volume levelling, radio alarm, and the version number in Settings.",
+          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/ios-v0.1.15/CliampMobile.ipa",
+          "size": 2801615,
+          "sha256": "acac676b6f674b0aef485845ba9d3ce3d56716287a93a5f53284822cf3636efd",
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "0.1.14",
           "date": "2026-12-14T00:00:00Z",
           "localizedDescription": "Real spectrum (second stream connection, off switch saves data), favourites and sleep timer, $ grep search, own stations, queue UI, recent/dead streams, lyrics + offline downloads, Siri commands.",
@@ -83,12 +92,12 @@
           "NSLocalNetworkUsageDescription": "Cliamp connects to Jellyfin and radio on your home network."
         }
       },
-      "version": "0.1.14",
-      "versionDate": "2026-12-14T00:00:00Z",
-      "versionDescription": "Real spectrum (second stream connection, off switch saves data), favourites and sleep timer, $ grep search, own stations, queue UI, recent/dead streams, lyrics + offline downloads, Siri commands.",
-      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/ios-v0.1.14/CliampMobile.ipa",
-      "size": 2667991,
-      "sha256": "e09c8341da45bc704cfd8e6708a4605c7ca21f8b648b3b3e58480c215a25e795"
+      "version": "0.1.15",
+      "versionDate": "2026-12-26T00:00:00Z",
+      "versionDescription": "Now playing: artist, title and cover for eight Dutch stations, Jellyfin by artist and album, crossfade, volume levelling, radio alarm, and the version number in Settings.",
+      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/ios-v0.1.15/CliampMobile.ipa",
+      "size": 2801615,
+      "sha256": "acac676b6f674b0aef485845ba9d3ce3d56716287a93a5f53284822cf3636efd"
     },
     {
       "name": "CliampTV",
