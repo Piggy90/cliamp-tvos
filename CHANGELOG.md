@@ -7,6 +7,12 @@ version becomes the release body).
 ## [Unreleased]
 
 ### Added
+- Nummer dat nu speelt via de openbare zenderbronnen (NPO, Qmusic,
+  Mediahuis, Triton), elke 20 seconden, met cover in Now Playing op
+  iOS en tvOS. Heeft de bron niets actueels, dan valt de app terug op
+  de titel uit de stream.
+
+### Added
 - Versienummer + build in Instellingen (iOS + tvOS): één regel
   onderaan die live de CFBundleShortVersionString en
   CFBundleVersion van de geïnstalleerde build toont, zodat de

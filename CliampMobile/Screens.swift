@@ -526,10 +526,20 @@ struct MobileNowPlayingView: View {
             }
             if let t = player.currentTrack {
                 ZStack {
-                    ArtPlaceholder(track: t)
+                    // Cover van het nummer dat nu speelt (zender-API) gaat
+                    // vóór het stationslogo; zonder cover het logo.
+                    if t.source == .radio, let cover = player.nuSpeeltCover {
+                        AsyncImage(url: cover) { beeld in
+                            beeld.resizable().scaledToFill()
+                        } placeholder: {
+                            ArtPlaceholder(track: t)
+                        }
+                    } else {
+                        ArtPlaceholder(track: t)
+                    }
                     // Geen echte art? Dan staat de brick meter in het vlak,
                     // zodat het geen leegte is.
-                    if t.embeddedArtwork == nil && t.artworkURL == nil {
+                    if t.embeddedArtwork == nil && t.artworkURL == nil && player.nuSpeeltCover == nil {
                         BrickMeterView(level: player.isPlaying ? 1 : 0, columns: 18)
                             .padding(18)
                     }

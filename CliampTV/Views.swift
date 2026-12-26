@@ -563,7 +563,20 @@ struct NowPlayingView: View {
             RoundedRectangle(cornerRadius: 16).fill(Term.panel)
                 .frame(width: 320, height: 320)
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Term.green, lineWidth: 2))
-            if let data = t.embeddedArtwork, let ui = UIImage(data: data) {
+            if t.source == .radio, let cover = player.nuSpeeltCover {
+                // Cover van het nummer dat nu speelt; tot die er is het logo.
+                AsyncImage(url: cover) { beeld in
+                    beeld.resizable().scaledToFill()
+                } placeholder: {
+                    if let logo = t.artworkURL {
+                        ArtworkImage(url: logo, token: t.artworkToken)
+                    } else {
+                        Text("♫").font(.system(size: 110)).foregroundStyle(Term.green)
+                    }
+                }
+                .frame(width: 320, height: 320)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            } else if let data = t.embeddedArtwork, let ui = UIImage(data: data) {
                 Image(uiImage: ui).resizable().scaledToFill()
                     .frame(width: 320, height: 320)
                     .clipShape(RoundedRectangle(cornerRadius: 16))

@@ -52,6 +52,9 @@ final class PlayerEngine: ObservableObject {
     /// Live ICY-melding van de huidige stream
     /// (`StreamTitle='Artiest - Titel'`). Leeg bij streams zonder ICY.
     @Published var nuSpeelt: String?
+    /// Cover van het nummer dat nu speelt (uit de zender-API), als die er is.
+    /// Alleen voor radio; nil = stationslogo tonen.
+    @Published var nuSpeeltCover: URL?
     /// Bitrate/codec van de huidige stream, uit ICY-headers of de
     /// Radio Browser-lijst. Voor de `128 kbps · mp3 · live`-regel.
     @Published var streamInfo: StreamInfo?
@@ -70,6 +73,13 @@ final class PlayerEngine: ObservableObject {
     private var sleepTask: Task<Void, Never>?
     private var volumeVoorFade: Float = 1.0
     private var icyTask: Task<Void, any Error>?
+    private var metadataTask: Task<Void, Never>?
+    /// True als de huidige zender een eigen metadata-API heeft; de ICY-titel
+    /// (vaak alleen het programma) mag die dan niet overschrijven.
+    private var apiMetadataActief = false
+    /// Laatste ICY-titel van deze stream, ook als de API voorgaat. Hierop
+    /// vallen we terug als de API niets (actueels) heeft.
+    private var icyTitel: String?
 
     enum RepeatMode: String { case off, all, one }
 
@@ -135,8 +145,11 @@ final class PlayerEngine: ObservableObject {
         guard let track = currentTrack else { return }
         if autoplay { RecentStore.shared.noteer(track) }
         nuSpeelt = nil
+        nuSpeeltCover = nil
+        icyTitel = nil
         streamInfo = track.streamInfo
         startICYProbe(for: track)
+        startStationMetadata(for: track)
         let item = AVPlayerItem(url: OfflineStore.shared.lokaleURL(track) ?? track.streamURL)
         StreamSpectrum.shared.start(url: track.streamURL)
         let hadItem = player.currentItem != nil
@@ -220,7 +233,9 @@ final class PlayerEngine: ObservableObject {
                                 .trimmingCharacters(in: .whitespacesAndNewlines)
                             if !titel.isEmpty {
                                 await MainActor.run { [weak self] in
-                                    guard let self, self.currentTrack?.id == trackId, self.nuSpeelt != titel else { return }
+                                    guard let self, self.currentTrack?.id == trackId else { return }
+                                    self.icyTitel = titel
+                                    guard !self.apiMetadataActief, self.nuSpeelt != titel else { return }
                                     self.nuSpeelt = titel
                                     self.eerderGehoord[trackId] = titel
                                     UserDefaults.standard.set(self.eerderGehoord,
@@ -235,6 +250,62 @@ final class PlayerEngine: ObservableObject {
                 }
             }
             } catch { /* stream gestopt of taak geannuleerd */ }
+        }
+    }
+
+    // Zender-API's voor het nummer dat nu speelt. De stream zelf geeft bij
+    // de Nederlandse zenders vaak alleen het programma (NPO) of niets
+    // (Talpa/Mediahuis via StreamTheWorld); TuneIn haalt het nummer ook
+    // uit deze openbare bronnen. Alleen voor de vaste zenders; Radio
+    // Browser en eigen stations blijven op ICY.
+    private func startStationMetadata(for track: Track) {
+        metadataTask?.cancel()
+        apiMetadataActief = false
+        guard track.source == .radio else { return }
+        let stationId = track.id.hasPrefix("radio-") ? String(track.id.dropFirst(6)) : track.id
+        guard let bron = StationMetadata.bron(voor: stationId) else { return }
+        apiMetadataActief = true
+        let trackId = track.id
+        metadataTask = Task { [weak self] in
+            var missers = 0
+            while !Task.isCancelled {
+                let nummer = await StationMetadata.haal(bron)
+                if Task.isCancelled { return }
+                if let nummer {
+                    missers = 0
+                    await MainActor.run { [weak self] in
+                        guard let self, self.currentTrack?.id == trackId else { return }
+                        self.apiMetadataActief = true
+                        let tekst = "\(nummer.artiest) - \(nummer.titel)"
+                        if self.nuSpeelt != tekst {
+                            self.nuSpeelt = tekst
+                            self.eerderGehoord[trackId] = tekst
+                            UserDefaults.standard.set(self.eerderGehoord,
+                                                      forKey: "cliamp.eerderGehoord")
+                            self.updateNowPlayingInfo()
+                        }
+                        if self.nuSpeeltCover != nummer.cover {
+                            self.nuSpeeltCover = nummer.cover
+                        }
+                    }
+                } else {
+                    // Geen (actueel) nummer: na twee missers, of meteen als
+                    // er nog niets staat, terug naar de ICY-titel. Anders
+                    // blijft een oud nummer als "nu" staan.
+                    missers += 1
+                    let aantal = missers
+                    await MainActor.run { [weak self] in
+                        guard let self, self.currentTrack?.id == trackId,
+                              self.apiMetadataActief,
+                              aantal >= 2 || self.nuSpeelt == nil else { return }
+                        self.apiMetadataActief = false
+                        self.nuSpeeltCover = nil
+                        self.nuSpeelt = self.icyTitel
+                        self.updateNowPlayingInfo()
+                    }
+                }
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+            }
         }
     }
 
@@ -378,7 +449,11 @@ final class PlayerEngine: ObservableObject {
         queue = []
         currentIndex = -1
         nuSpeelt = nil
+        nuSpeeltCover = nil
         streamInfo = nil
+        metadataTask?.cancel(); metadataTask = nil
+        apiMetadataActief = false
+        icyTitel = nil
         setSleepTimer(minutes: nil)
         statusTask?.cancel()
         wachtSinds = nil
@@ -550,5 +625,127 @@ final class PlayerEngine: ObservableObject {
         } else {
             isPlaying = false
         }
+    }
+}
+
+// Openbare metadata-bronnen per vaste zender (geverifieerd 2026-12-26).
+// NPO: /api/tracks op de zendersite (artiest, titel, cover, tijden).
+// Qmusic: api.qmusic.nl tracks/plays. Veronica/Sublime: Mediahuis
+// nowplaying. Radio 10/Sky: Triton (StreamTheWorld) nowplaying-XML.
+// Classic FM en Nightride sturen het nummer al via ICY mee, geen API nodig.
+enum StationMetadata {
+    struct Nummer { var artiest: String; var titel: String; var cover: URL? }
+    enum Bron {
+        case npo(String)        // host, bv. www.nporadio2.nl
+        case qmusic
+        case mediahuis(String)  // brand = stationKey
+        case triton(String)     // mount, bv. RADIO10
+    }
+
+    static func bron(voor stationId: String) -> Bron? {
+        switch stationId {
+        case "radio2": return .npo("www.nporadio2.nl")
+        case "3fm": return .npo("www.npo3fm.nl")
+        case "radio5": return .npo("www.nporadio5.nl")
+        case "qmusic": return .qmusic
+        case "veronica": return .mediahuis("veronica")
+        case "sublime": return .mediahuis("sublime")
+        case "radio10": return .triton("RADIO10")
+        case "sky": return .triton("SKYRADIO")
+        default: return nil
+        }
+    }
+
+    static func haal(_ bron: Bron) async -> Nummer? {
+        switch bron {
+        case .npo(let host):
+            guard let json = await jsonVan("https://\(host)/api/tracks"),
+                  let data = json["data"] as? [[String: Any]] else { return nil }
+            // Eerste nummer dat nu loopt (start <= nu < eind); tijden zijn
+            // Europe/Amsterdam zonder offset. Zonder treffer: het laatst
+            // begonnen nummer, maar alleen als dat hooguit 3 minuten geleden
+            // eindigde. Bij praatprogramma's zitten er gaten van uren in.
+            let nu = Date()
+            let fmt = DateFormatter()
+            fmt.locale = Locale(identifier: "en_US_POSIX")
+            fmt.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+            fmt.timeZone = TimeZone(identifier: "Europe/Amsterdam")
+            var gekozen: [String: Any]?
+            var laatste: (rij: [String: Any], eind: Date)?
+            for rij in data {
+                guard let startS = rij["startdatetime"] as? String,
+                      let eindS = rij["enddatetime"] as? String,
+                      let start = fmt.date(from: startS),
+                      let eind = fmt.date(from: eindS) else { continue }
+                if start <= nu && nu < eind { gekozen = rij; break }
+                if eind <= nu, nu.timeIntervalSince(eind) <= 180,
+                   laatste.map({ eind > $0.eind }) ?? true {
+                    laatste = (rij: rij, eind: eind)
+                }
+            }
+            guard let rij = gekozen ?? laatste?.rij,
+                  let artiest = rij["artist"] as? String, !artiest.isEmpty,
+                  let titel = rij["title"] as? String, !titel.isEmpty else { return nil }
+            let cover = (rij["image_url_400x400"] as? String) ?? (rij["image_url_200x200"] as? String)
+            return Nummer(artiest: artiest, titel: titel,
+                          cover: cover.flatMap { URL(string: $0) })
+        case .qmusic:
+            guard let json = await jsonVan("https://api.qmusic.nl/2.0/tracks/plays?limit=1&_station_id=qmusic_nl"),
+                  let tracks = json["played_tracks"] as? [[String: Any]],
+                  let rij = tracks.first,
+                  let titel = rij["title"] as? String, !titel.isEmpty,
+                  let artiest = (rij["artist"] as? [String: Any])?["name"] as? String,
+                  !artiest.isEmpty else { return nil }
+            var cover: URL?
+            if let thumb = rij["thumbnail"] as? String, !thumb.isEmpty {
+                cover = URL(string: thumb.hasPrefix("http") ? thumb
+                            : "https://cdn-radio.dpgmedia.net" + thumb)
+            }
+            return Nummer(artiest: artiest.capitalized, titel: titel, cover: cover)
+        case .mediahuis(let brand):
+            guard let json = await jsonVan("https://api.mediahuisradio.nl/api/nowplaying/multiple?stations=\(brand)&brand=\(brand)"),
+                  let rij = json[brand] as? [String: Any],
+                  let artiest = rij["artist"] as? String, !artiest.isEmpty,
+                  let titel = rij["title"] as? String, !titel.isEmpty else { return nil }
+            let cover = rij["albumArt"] as? String
+            return Nummer(artiest: artiest, titel: titel,
+                          cover: (cover?.isEmpty == false) ? URL(string: cover!) : nil)
+        case .triton(let mount):
+            guard let tekst = await tekstVan("https://np.tritondigital.com/public/nowplaying?mountName=\(mount)&numberToFetch=1&eventType=track"),
+                  let titel = veld(tekst, "cue_title"),
+                  let artiest = veld(tekst, "track_artist_name"),
+                  !titel.isEmpty, !artiest.isEmpty else { return nil }
+            return Nummer(artiest: artiest, titel: titel, cover: nil)
+        }
+    }
+
+    private static func veld(_ xml: String, _ naam: String) -> String? {
+        guard let begin = xml.range(of: "name=\"\(naam)\"><![CDATA["),
+              let eind = xml.range(of: "]]>", range: begin.upperBound..<xml.endIndex)
+        else { return nil }
+        return String(xml[begin.upperBound..<eind.lowerBound])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func dataVan(_ urlString: String) async -> Data? {
+        guard let url = URL(string: urlString) else { return nil }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 12
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return data
+    }
+
+    private static func jsonVan(_ urlString: String) async -> [String: Any]? {
+        guard let data = await dataVan(urlString),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        return obj
+    }
+
+    private static func tekstVan(_ urlString: String) async -> String? {
+        guard let data = await dataVan(urlString) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 }
