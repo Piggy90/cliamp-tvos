@@ -6,54 +6,43 @@ version becomes the release body).
 
 ## [Unreleased]
 
-### Added
-- Nummer dat nu speelt via de openbare zenderbronnen (NPO, Qmusic,
-  Mediahuis, Triton), elke 20 seconden, met cover in Now Playing op
-  iOS en tvOS. Heeft de bron niets actueels, dan valt de app terug op
-  de titel uit de stream.
+## [ios-v0.1.15] - 2026-12-26
 
 ### Added
-- Versienummer + build in Instellingen (iOS + tvOS): één regel
-  onderaan die live de CFBundleShortVersionString en
-  CFBundleVersion van de geïnstalleerde build toont, zodat de
-  draaiende build op het toestel te controleren is.
+- Nummer dat nu speelt bij NPO Radio 2, 3FM en Radio 5, Qmusic,
+  Veronica, Sublime, Radio 10 en Sky Radio, elke 20 seconden ververst
+  uit de openbare zenderbronnen. Now Playing toont de cover van het
+  nummer als de bron die levert (Radio 10 en Sky niet). Heeft de bron
+  niets actueels, dan valt de app terug op de titel uit de stream.
+- De Jellyfin-tab bladert nu per artiest -> album -> tracks, met
+  "alle nummers" als platte lijst. De volledige bibliotheek wordt
+  opgehaald in plaats van alleen de eerste 200 nummers.
+- Volume-normalisatie: zachte limiter tussen stations die alleen
+  dempt, instelbaar in Instellingen.
+- Crossfade bij station-/trackwissel: de nieuwe bron komt in twee
+  seconden zacht binnen (uitzetbaar).
+- Versienummer en build onderaan in Instellingen.
+- Wekker-radio: station en tijd kiezen in Instellingen, met een
+  lokale notificatie als vangnet wanneer iOS de app heeft beëindigd.
+
+## [v0.1.24] - 2026-12-26
 
 ### Added
-- Hub fase 2 tvOS: de Jellyfin-tab bladert nu per artiest -> album ->
-  tracks (zelfde datalaag als iOS), met "alle nummers" als platte
-  lijst. Homeprompt heeft één MUZIEK-ingang; de oude LOKAAL-tab
-  blijft als vangnet bereikbaar. Focusbare rijen, Menu = home.
-
-### Fixed
-- Hub-Jellyfinlijsten op iOS (artiesten/albums) hadden een witte
-  SwiftUI-lijstachtergrond waardoor de witte namen wit-op-wit
-  verdwenen; lijsten volgen nu de terminal-achtergrond met
-  namen in de themakleur en tellingen in dim.
-
-### Added
-- Jellyfin-tab op iOS bladert nu per artiest -> album -> tracks,
-  met "alle nummers" als platte lijst ernaast. Tracks van een
-  album komen via ParentId van de server (fallback: lokaal
-  filteren). Radio en lokaal ongewijzigd.
-
-
-### Added
-- Jellyfin-bladeren fase 1 (datalaag): artiesten en albums worden
-  uit de gepagineerde tracklijst gegroepeerd (server-hiërarchie
-  /Artists+ArtistIds gaf op Jellyfin 12.0.9 geen albums terug);
-  tracks per album via ParentId waar de AlbumId bekend is.
-  `jellyfinTracks` pagineert nu tot de volledige bibliotheek
-  in plaats van bij Limit=200 af te kappen.
-
-
-### Added
-- Volume-normalisatie (iOS + tvOS): zachte limiter tussen stations
-  die alleen dempt (nooit versterkt), instelbaar in Instellingen.
-- Crossfade bij station-/trackwissel: nieuwe bron komt in twee
-  seconden zacht binnen in plaats van een harde knip (uitzetbaar).
-- Wekker-radio op iOS: station + tijd kiezen in Instellingen,
-  speelt op de afgesproken tijd af; lokale notificatie als
-  vangnet wanneer iOS het proces heeft beëindigd.
+- Nummer dat nu speelt bij NPO Radio 2, 3FM en Radio 5, Qmusic,
+  Veronica, Sublime, Radio 10 en Sky Radio, elke 20 seconden ververst
+  uit de openbare zenderbronnen. Now Playing toont de cover van het
+  nummer als de bron die levert (Radio 10 en Sky niet). Heeft de bron
+  niets actueels, dan valt de app terug op de titel uit de stream.
+- De Jellyfin-tab bladert nu per artiest -> album -> tracks, met
+  "alle nummers" als platte lijst. De volledige bibliotheek wordt
+  opgehaald in plaats van alleen de eerste 200 nummers.
+- Homeprompt heeft één MUZIEK-ingang; de oude LOKAAL-tab blijft
+  bereikbaar.
+- Volume-normalisatie: zachte limiter tussen stations die alleen
+  dempt, instelbaar in Instellingen.
+- Crossfade bij station-/trackwissel: de nieuwe bron komt in twee
+  seconden zacht binnen (uitzetbaar).
+- Versienummer en build onderaan in Instellingen.
 
 ## [ios-v0.1.14] - 2026-12-15
 

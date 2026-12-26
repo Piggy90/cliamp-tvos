@@ -9,7 +9,8 @@ bijwerken laat ESign op de oude versie staan.
 
 Gebruik: scripts/esign-sync.py <bundle_id> <versie> <ipa-pad> <download-url> <beschrijving>
 Of met env: ESIGN_BUNDLE, ESIGN_VERSIE, ESIGN_IPA, ESIGN_DOWNLOAD_URL, ESIGN_BESCHRIJVING.
-Deterministisch: dezelfde invoer geeft dezelfde uitvoer (geen datums uit de klok).
+Deterministisch: dezelfde invoer geeft dezelfde uitvoer (geen datums uit de klok;
+ESIGN_DATUM is de commitdatum van de tag, zonder die variabele de vorige datum).
 """
 import hashlib, json, os, pathlib, sys
 
@@ -43,7 +44,7 @@ def main():
         oud = versies[0] if versies else {}
         nieuw = {
             "version": versie,
-            "date": oud.get("date", "2026-12-14T00:00:00Z"),
+            "date": os.environ.get("ESIGN_DATUM") or oud.get("date", "2026-12-14T00:00:00Z"),
             "localizedDescription": beschrijving,
             "downloadURL": download_url,
             "size": size,
