@@ -129,6 +129,15 @@
       ],
       "versions": [
         {
+          "version": "0.1.24",
+          "date": "2026-12-26T00:00:00Z",
+          "localizedDescription": "Now playing: artist, title and cover for eight Dutch stations, Jellyfin by artist and album, crossfade, volume levelling, and the version number in Settings.",
+          "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.24/CliampTV.ipa",
+          "size": 2979540,
+          "sha256": "f593154b462757635ddb8028f321bc492a93011908946e11e2ed1a0ad4036ee7",
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "0.1.23",
           "date": "2026-12-13T00:00:00Z",
           "localizedDescription": "Real spectrum visualizer (second stream connection, off switch saves data), favourites and sleep timer, queue UI, recent and dead streams marked, own stations (added on iPhone), ~68,000 stations via Radio Browser.",
@@ -153,12 +162,12 @@
           "NSLocalNetworkUsageDescription": "CliampTV connects to Jellyfin and radio on your home network."
         }
       },
-      "version": "0.1.23",
-      "versionDate": "2026-12-13T00:00:00Z",
-      "versionDescription": "Real spectrum visualizer (second stream connection, off switch saves data), favourites and sleep timer, queue UI, recent and dead streams marked, own stations (added on iPhone), ~68,000 stations via Radio Browser.",
-      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.23/CliampTV.ipa",
-      "size": 2878759,
-      "sha256": "97ea18f75b05c3c4ae5f99cb07a7516a579ac9f57db7064f7285a6dfc8526e5f"
+      "version": "0.1.24",
+      "versionDate": "2026-12-26T00:00:00Z",
+      "versionDescription": "Now playing: artist, title and cover for eight Dutch stations, Jellyfin by artist and album, crossfade, volume levelling, and the version number in Settings.",
+      "downloadURL": "https://github.com/Piggy90/cliamp-tvos/releases/download/v0.1.24/CliampTV.ipa",
+      "size": 2979540,
+      "sha256": "f593154b462757635ddb8028f321bc492a93011908946e11e2ed1a0ad4036ee7"
     }
   ]
 }
